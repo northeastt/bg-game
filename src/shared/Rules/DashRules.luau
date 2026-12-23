@@ -34,9 +34,7 @@ end
 
 function DashRules.speedAt(direction: string, elapsed: number): number
 	local kind = Config.Kinds[direction]
-	if kind.Curve == "Keyed" then
-		return Curves.keyed(kind.Points, elapsed)
-	elseif kind.Curve == "Falloff" then
+	if kind.Curve == "Falloff" then
 		return math.max(kind.EndSpeed, kind.StartSpeed * kind.KeepPerFrame ^ (elapsed * 60))
 	end
 	local alpha = math.clamp(elapsed / kind.Duration, 0, 1)

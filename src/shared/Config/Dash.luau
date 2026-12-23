@@ -56,14 +56,11 @@ return table.freeze({
 		Left = side(),
 		Right = side(),
 		Forward = table.freeze({
-			Curve = "Keyed",
+			Curve = "Falloff",
 			Duration = 0.653,
-			Points = table.freeze({
-				Vector2.new(0, 165),
-				Vector2.new(0.2, 124),
-				Vector2.new(0.325, 82),
-				Vector2.new(0.653, 20),
-			}),
+			StartSpeed = 165,
+			EndSpeed = 22,
+			KeepPerFrame = 0.95,
 			FacesCamera = false,
 		}),
 		Back = table.freeze({

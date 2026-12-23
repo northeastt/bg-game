@@ -17,7 +17,7 @@ Seconds from the start of the swing.
 
 - Hits 1 to 3 stun for 0.8 s and do 2 damage. Hit 4 ragdolls for 2 s and does 4.
 - Levi's hits 3 and 4 are slower than the usual range (0.28 and 0.37 at most). That is his own tuning.
-- The combo resets after 1.3 s.
+- The combo resets after 1.3 s. That is ours: Grand Line uses 1.1 and the other games 1.25 to 1.35.
 - Missing hit 4 locks you for 0.7 s. A miss with the uptilt or the downslam locks you for 0.65 s.
 - A blocked hit 1, 2 or 3 costs 0.18 s, and a blocked hit 4 costs 0.55 s.
 - M1s and dashes pressed up to 0.22 s early still come out.
@@ -27,8 +27,8 @@ Seconds from the start of the swing.
 | | Speed (studs/s) | Time | Cooldown | Immune | Source |
 |---|---|---|---|---|---|
 | Side | 185 down to 18.5, about 29 studs | 0.475 s | 2 s | | SB |
-| Front | 165, 124 at 0.2 s, 82 at 0.325 s, 20 at the end | 0.653 s | 6 s | 0.325 s | GL, the final 20 is ours |
-| Back | 160, keeps 91% per frame, down to 10 | 0.49 s | 2 s, shared with side | 0.6 s | GL |
+| Front | 165, keeps 95% per frame, about 22 at the end, about 46 studs | 0.653 s | 6 s | 0.325 s | GL |
+| Back | 160, keeps 91% per frame, down to 10, about 27 studs | 0.49 s | 2 s, shared with side | 0.6 s | GL |
 | Evasive | Same as the dash you picked | 0.475 s | 30 s | 0.8 s | GL |
 
 - Side and back dashes follow the camera and turn the body to face it for 0.5 s.

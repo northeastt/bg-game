@@ -65,13 +65,19 @@ return function(Framework)
 	check("side dash at 0.2 s", DashRules.speedAt("Left", 0.2), 50.8, 0.1)
 	check("side dash at 0.3 s", DashRules.speedAt("Right", 0.3), 26.8, 0.1)
 	check("side dash ends at 18.5", DashRules.speedAt("Right", 0.475), 18.5, 1e-3)
-	local travelled = 0
-	for tick = 0, 474 do
-		travelled += DashRules.speedAt("Left", (tick + 0.5) / 1000) / 1000
+	local function distance(direction: string, time: number): number
+		local travelled = 0
+		for tick = 0, math.round(time * 1000) - 1 do
+			travelled += DashRules.speedAt(direction, (tick + 0.5) / 1000) / 1000
+		end
+		return travelled
 	end
-	within("side dash distance", travelled, 28, 35)
+	within("side dash distance", distance("Left", 0.475), 28, 35)
+	check("front dash distance", distance("Forward", 0.653), 46.4, 0.2)
+	check("back dash distance", distance("Back", 0.49), 26.5, 0.2)
 	within("front dash top speed", DashRules.speedAt("Forward", 0), 155, 165)
-	check("front dash at 0.2 s", DashRules.speedAt("Forward", 0.2), 124, 1e-3)
+	check("front dash at 0.2 s", DashRules.speedAt("Forward", 0.2), 89.2, 0.1)
+	check("front dash ends near 22", DashRules.speedAt("Forward", 0.653), 22.1, 0.1)
 	check("back dash settles at 10", DashRules.speedAt("Back", 0.6), 10, 1e-3)
 
 	check("free side dash", dashResult("Left"), "yes")

@@ -255,7 +255,7 @@ return function(Framework)
 		local arena, a, b = duel({ PingA = ping, PingB = 0.05 })
 		b.Position = Vector3.new(0, 3, -45)
 		arena:Run(1)
-		a.Velocity = AHEAD * 110
+		a.Velocity = AHEAD * 92
 		check(`{name}: starts`, a.Combatant:Dash("Forward") ~= nil, true)
 		a.Combatant.Attacker.Contact:Connect(function()
 			a.Velocity = Vector3.zero
