@@ -9,7 +9,7 @@ Players move their own characters, so swings and dashes start instantly at any p
 ## Set it up
 
 1. Set the avatar type to R6 in the game settings.
-2. Save the place under the group that owns the animations and sounds. Roblox blocks them everywhere else.
+2. Upload copies of the animations and sounds to the group that owns your place, then swap the ids in `Config/Animations.luau` and `Config/Sounds.luau`. Roblox blocks the current ones in other groups' places.
 3. Get the code in. With Rojo, serve `default.project.json`. Without Rojo, copy the folders:
 
 | Folder | Goes to |
