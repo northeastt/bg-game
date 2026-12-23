@@ -54,7 +54,7 @@ A status is a named span of time on a fighter, such as `Stunned` from 12.1 to 12
 | `Ragdolled` | Limp, only an evasive works |
 | `Endlag` | No walking, M1, block, skill or jump. Dashes work |
 | `Stumble` | After a missed or blocked front dash: slow, no dash, block or jump |
-| `Blocking` | Slow, no M1 or skill |
+| `Blocking` | Slow, no M1, skill or jump |
 | `Immune` | Hits pass through |
 | `Dashing`, `SideDashCooldown`, `FrontDashCooldown`, `EvasiveCooldown`, `BlockCooldown` | Stop the matching actions |
 
