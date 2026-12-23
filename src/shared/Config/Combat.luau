@@ -1,0 +1,36 @@
+return table.freeze({
+	DefaultKit = "Gabimaru",
+
+	Timing = table.freeze({
+		Tolerance = 0.05,
+		ClockLead = 0.1,
+		MaxRewind = 0.35,
+		MaxWait = 0.15,
+		LatenessFade = 0.1,
+	}),
+
+	Attack = table.freeze({
+		BufferTime = 0.22,
+		ComboReset = 1.3,
+		DownslamHeight = 4.5,
+		MaxBackdate = 0.034,
+		MaxTargets = 10,
+	}),
+
+	Reach = table.freeze({
+		BodyPad = Vector3.new(1, 2.5, 1),
+		TargetSlack = 3,
+		OriginSlack = 8,
+		DashOriginSlack = 26,
+	}),
+
+	Block = table.freeze({
+		Arc = math.rad(180),
+		Cooldown = 0.15,
+		RetryTime = 0.1,
+	}),
+
+	Getup = table.freeze({
+		ImmuneTime = 0.7,
+	}),
+})

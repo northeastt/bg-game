@@ -1,0 +1,81 @@
+# Feel numbers
+
+**SB** means matched to Strikeborn's feel. **GL** means tuned earlier in Grand Line or Godfall. **Ours** means a starting guess that needs a playtest.
+
+## M1s
+
+Seconds from the start of the swing.
+
+| | Hit 1 | Hit 2 | Hit 3 | Hit 4 | Source |
+|---|---|---|---|---|---|
+| Shared: contact | 0.233 | 0.2 | 0.278 | 0.356 | GL |
+| Shared: next swing | 0.36 | 0.34 | 0.39 | | GL |
+| Gabimaru: contact | 0.233 | 0.267 | 0.283 | 0.3 | GL |
+| Gabimaru: next swing | 0.34 | 0.36 | 0.45 | | GL |
+| Levi: contact | 0.267 | 0.217 | 0.383 | 0.417 | GL |
+| Levi: next swing | 0.367 | 0.317 | 0.483 | | GL |
+
+- Hits 1 to 3 stun for 0.8 s and do 2 damage. Hit 4 ragdolls for 2 s and does 4.
+- Levi's hits 3 and 4 are slower than the usual range (0.28 and 0.37 at most). That is his own tuning.
+- The combo resets after 1.3 s.
+- Missing hit 4 locks you for 0.7 s. A miss with the uptilt or the downslam locks you for 0.65 s.
+- A blocked hit 1, 2 or 3 costs 0.18 s, and a blocked hit 4 costs 0.55 s.
+- M1s and dashes pressed up to 0.22 s early still come out.
+
+## Dashes
+
+| | Speed (studs/s) | Time | Cooldown | Immune | Source |
+|---|---|---|---|---|---|
+| Side | 185 down to 18.5, about 29 studs | 0.475 s | 2 s | | SB |
+| Front | 165, 124 at 0.2 s, 82 at 0.325 s, 20 at the end | 0.653 s | 6 s | 0.325 s | GL, the final 20 is ours |
+| Back | 160, keeps 91% per frame, down to 10 | 0.49 s | 2 s, shared with side | 0.6 s | GL |
+| Evasive | Same as the dash you picked | 0.475 s | 30 s | 0.8 s | GL |
+
+- Side and back dashes follow the camera and turn the body to face it for 0.5 s.
+- A diagonal counts as a side dash. No input counts as forward.
+- Attacking never changes dash speed. Only the dash clip's weight changes.
+- The front dash strike can land from 0.325 to 0.588 s. If the target was within 17.5 studs when you dashed, they tumble and are stunned for 1.42 s.
+- Jump cancels a front dash.
+- A back dash and a front dash have to wait for the M1's contact. A side dash does not.
+
+## Block and getting up
+
+| | Value | Source |
+|---|---|---|
+| Blocks hits from | The front 180° | GL |
+| Wait before blocking again | 0.15 s | GL |
+| Walk speed while blocking | 4 | GL |
+| Immune after a ragdoll | 0.7 s | GL |
+
+## Movement
+
+| | Value | Source |
+|---|---|---|
+| Walk / run | 14 / 23.25 | SB |
+| Running | Automatic when moving toward where the camera faces | SB |
+| Backpedal | 1.5 slower | SB |
+| Body lean | 0.005 rad per stud/s sideways, up to 0.2 | SB, the limit is ours |
+| Jump height | 7.2, minus 0.72 for each jump within 0.75 s of the last | SB |
+| Jump lock | 2 s once the height drops below 2.5 | SB |
+
+## Parkour
+
+| | Value | Source |
+|---|---|---|
+| Low vault | 17 forward and 15 up, then 25 and 5, 0.155 s each | SB |
+| Medium vault | 16 forward and 18 up for 0.32 s | SB |
+| Wall jump | 0.175 s cling, then 40 away, 35 forward, 25 up | SB |
+| Wall jumps per airtime | 3, or 1 below about 38% health | SB |
+
+## Lock-on (controller)
+
+| | Value | Source |
+|---|---|---|
+| Range / cone | 70 studs, 60° | SB |
+| Breaks at | 85 studs | SB |
+| No correction within | 7° | SB |
+| Turn speed limit | 150°/s sideways, 50°/s up and down | SB |
+
+## Camera shake
+
+Shake only moves the camera. It never rolls it.

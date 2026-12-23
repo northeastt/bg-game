@@ -1,0 +1,248 @@
+return function(Framework)
+	local AimRules = require(Framework.Rules.AimRules)
+	local Combo = require(Framework.Rules.Combo)
+	local DashRules = require(Framework.Rules.DashRules)
+	local Fighter = require(Framework.Combat.Fighter)
+	local Gate = require(Framework.Rules.Gate)
+	local HitBox = require(Framework.Rules.HitBox)
+	local JumpFatigue = require(Framework.Rules.JumpFatigue)
+	local MoveRules = require(Framework.Rules.MoveRules)
+	local Moves = require(Framework.Moves)
+	local Schema = require(Framework.Moves.Schema)
+	local ShakeRules = require(Framework.Rules.ShakeRules)
+	local StatusSet = require(Framework.Rules.StatusSet)
+	local Timeline = require(Framework.Rules.Timeline)
+	local Verdict = require(Framework.Rules.Verdict)
+
+	local passed, failures = 0, {}
+
+	local function check(name: string, actual: any, expected: any, tolerance: number?)
+		local isMatch = actual == expected
+		if tolerance and type(actual) == "number" then
+			isMatch = math.abs(actual - expected) <= tolerance
+		end
+		if isMatch then
+			passed += 1
+		else
+			table.insert(failures, `{name}: expected {expected}, got {actual}`)
+		end
+	end
+
+	local function within(name: string, value: number, low: number, high: number)
+		if value >= low - 1e-6 and value <= high + 1e-6 then
+			passed += 1
+		else
+			table.insert(failures, `{name}: {value} is outside {low} to {high}`)
+		end
+	end
+
+	local now = 0
+	local function clock(): number
+		return now
+	end
+
+	local function fighterWith(...: string)
+		now = 0
+		local fighter = Fighter.new(1, Moves.Kit("Gabimaru"), clock)
+		for index = 1, select("#", ...) do
+			fighter.Status:Add((select(index, ...)))
+		end
+		return fighter
+	end
+
+	local function statusWith(...: string)
+		return fighterWith(...).Status
+	end
+
+	local function dashResult(direction: string, ...: string): string
+		local fighter = fighterWith(...)
+		local isAllowed, reason = Gate.check(fighter, DashRules.action(direction, fighter.Status), 0)
+		return if isAllowed then "yes" else reason :: string
+	end
+
+	check("side dash starts at 185", DashRules.speedAt("Left", 0), 185, 1e-3)
+	check("side dash at 0.1 s", DashRules.speedAt("Left", 0.1), 100.4, 0.1)
+	check("side dash at 0.2 s", DashRules.speedAt("Left", 0.2), 50.8, 0.1)
+	check("side dash at 0.3 s", DashRules.speedAt("Right", 0.3), 26.8, 0.1)
+	check("side dash ends at 18.5", DashRules.speedAt("Right", 0.475), 18.5, 1e-3)
+	local travelled = 0
+	for tick = 0, 474 do
+		travelled += DashRules.speedAt("Left", (tick + 0.5) / 1000) / 1000
+	end
+	within("side dash distance", travelled, 28, 35)
+	within("front dash top speed", DashRules.speedAt("Forward", 0), 155, 165)
+	check("front dash at 0.2 s", DashRules.speedAt("Forward", 0.2), 124, 1e-3)
+	check("back dash settles at 10", DashRules.speedAt("Back", 0.6), 10, 1e-3)
+
+	check("free side dash", dashResult("Left"), "yes")
+	check("side dash on cooldown", dashResult("Left", "SideDashCooldown"), "SideDashCooldown")
+	check("side dash during block", dashResult("Left", "Blocking"), "yes")
+	check("side dash through endlag", dashResult("Left", "Endlag"), "yes")
+	check("stun blocks side dash", dashResult("Left", "Stunned"), "Stunned")
+	check("dashing blocks another dash", dashResult("Back", "Dashing"), "Dashing")
+	check("evasive ignores dash cooldown", dashResult("Left", "Ragdolled", "SideDashCooldown"), "yes")
+	check("evasive has its own cooldown", dashResult("Left", "Ragdolled", "EvasiveCooldown"), "Ragdolled")
+	check("evasive does not break stun", dashResult("Left", "Ragdolled", "Stunned"), "Stunned")
+	check("no forward evasive", dashResult("Forward", "Ragdolled"), "Ragdolled")
+
+	check("no input dashes forward", MoveRules.direction(Vector2.zero), "Forward")
+	check("W+D dashes right", MoveRules.direction(Vector2.new(0.7071, 0.7071)), "Right")
+	check("S+A dashes left", MoveRules.direction(Vector2.new(-0.7071, -0.7071)), "Left")
+	check("S dashes back", MoveRules.direction(Vector2.new(0, -1)), "Back")
+	local toRight = MoveRules.toCameraFrame(Vector3.new(1, 0, 0), Vector3.new(0, -0.5, -1))
+	check("camera frame right", toRight.X, 1, 1e-4)
+	check("camera frame forward", toRight.Y, 0, 1e-4)
+
+	local running = Vector2.new(0, 1)
+	check("strafe does not sprint", MoveRules.wantsSprint(Vector2.new(1, 0), 14, statusWith()), false)
+	check("forward sprints", MoveRules.wantsSprint(running, 14, statusWith()), true)
+	check("no sprint while attacking", MoveRules.wantsSprint(running, 14, statusWith("Attacking")), false)
+	check("walk speed", MoveRules.walkSpeed(false, 1, statusWith()), 14)
+	check("run speed", MoveRules.walkSpeed(true, 1, statusWith()), 23.25)
+	check("backpedal speed", MoveRules.walkSpeed(false, -1, statusWith()), 12.5)
+	check("rooted speed", MoveRules.walkSpeed(true, 1, statusWith("Rooted")), 0)
+	check("stun slows, not freezes", MoveRules.walkSpeed(false, 1, statusWith("Stunned")), 0.32)
+	check("slowest hold wins", MoveRules.walkSpeed(false, 1, statusWith("Blocking", "Endlag")), 0)
+	check("block speed", MoveRules.walkSpeed(false, 1, statusWith("Blocking")), 4)
+	check("walk clip rate", MoveRules.clipSpeed("Walk", 13.5), 1, 1e-4)
+	check("soft landing", MoveRules.landing(-30).Weight, 0.5)
+	check("heavy landing", MoveRules.landing(-120).Clip, "LandHeavy")
+
+	local fatigue = JumpFatigue.new()
+	local locks = {}
+	for jump = 1, 8 do
+		local _, lockTime = fatigue:Jumped(jump * 0.5)
+		locks[jump] = lockTime
+	end
+	check("seventh quick jump is free", locks[7], nil)
+	check("eighth quick jump locks for 2 s", locks[8], 2)
+	check("resting resets jump height", (fatigue:Jumped(10)), 7.2)
+
+	now = 0
+	local status = StatusSet.new(clock)
+	local added, removed = 0, 0
+	status.Added:Connect(function()
+		added += 1
+	end)
+	status.Removed:Connect(function()
+		removed += 1
+	end)
+	status:Add("Stunned", 1)
+	now = 0.5
+	status:Add("Stunned", 1)
+	now = 1.2
+	status:Step()
+	check("overlapping stun extends", status:Has("Stunned"), true)
+	now = 1.5
+	status:Step()
+	check("stun ends at the later time", status:Has("Stunned"), false)
+	check("one start signal", added, 1)
+	check("one end signal", removed, 1)
+	check("the past is still known", status:HasAt("Stunned", 1.4), true)
+	check("before it started", status:HasAt("Stunned", -0.1), false)
+	status:Span("Blocking", 1, math.huge, nil, 7)
+	status:Cut("Blocking", 1.4)
+	check("cut keeps the earlier part", status:HasAt("Blocking", 1.3), true)
+	check("cut ends the later part", status:HasAt("Blocking", 1.45), false)
+	status:Add("SideDashCooldown", 2, nil, 9)
+	status:Add("Dashing", 2, nil, 9)
+	status:Add("Endlag", 2, nil, 8)
+	status:Undo(9)
+	check("undo removes the whole action", status:Has("SideDashCooldown", "Dashing"), false)
+	check("undo leaves other actions", status:Has("Endlag"), true)
+
+	local kit = Moves.Kit("Gabimaru")
+	now = 10
+	local puncher = Fighter.new(2, kit, clock)
+	local steps = {}
+	for index = 1, 5 do
+		steps[index] = Combo.next(puncher, now)
+		puncher.LastAttack = { Step = steps[index], StartedAt = now }
+		now += 0.36
+	end
+	check("combo runs 1 2 3 4 1", table.concat(steps, " "), "1 2 3 4 1")
+	now += 1.31
+	check("combo resets after a pause", Combo.next(puncher, now), 1)
+	puncher.LastAttack = { Step = 2, StartedAt = now }
+	check("combo goes on", Combo.next(puncher, now + 1), 3)
+	puncher.Status:Span("Stunned", now + 0.1, now + 0.9)
+	check("being stunned restarts it", Combo.next(puncher, now + 1), 1)
+	check("a later stun does not count yet", Combo.next(puncher, now + 0.05), 3)
+	check("jump held on hit 4", Combo.pick(kit, 4, 3, true), kit.Uptilt)
+	check("in the air on hit 4", Combo.pick(kit, 4, 6, true), kit.Downslam)
+	check("plain hit 4", Combo.pick(kit, 4, 3, false), kit.Attack[4])
+	check("jump held on hit 2", Combo.pick(kit, 2, 3, true), kit.Attack[2])
+	check("uptilt counts as hit 4", Combo.stepOf(kit, kit.Uptilt), 4)
+
+	local swinger = Fighter.new(3, kit, clock)
+	now = 20
+	swinger.Swing = Timeline.start(1, kit.Attack[1], 20)
+	check("side dash opens at once", (Gate.check(swinger, "SideDash", 20)), true)
+	check("block waits for the hit", (Gate.check(swinger, "Block", 20.3)), false)
+	check("block opens after it", (Gate.check(swinger, "Block", 20.326)), true)
+	check("next swing waits for the beat", (Gate.check(swinger, "Attack", 20.33)), false)
+	check("slack forgives a small early start", (Gate.check(swinger, "Attack", 20.3, 0.05)), true)
+	swinger.Swing.Outcome = "Blocked"
+	Timeline.finish(swinger, swinger.Swing, 20.233, 20.233)
+	check("a blocked hit delays the next", select(2, Gate.check(swinger, "Attack", 20.36)), "Endlag")
+	check("only for its endlag", (Gate.check(swinger, "Attack", 20.42)), true)
+
+	local box = kit.Attack[1].Hits[1].Box
+	local ahead = Vector3.new(0, 0, -1)
+	check("target in front", HitBox.contains(Vector3.zero, ahead, box, Vector3.new(0, 0, -5)), true)
+	check("target too far", HitBox.contains(Vector3.zero, ahead, box, Vector3.new(0, 0, -7.2)), false)
+	check("target behind", HitBox.contains(Vector3.zero, ahead, box, Vector3.new(0, 0, 3)), false)
+	check("looking up does not tilt it", HitBox.contains(Vector3.zero, Vector3.new(0, 0.9, -0.4), box, Vector3.new(0, 0, -5)), true)
+	check("path distance", HitBox.distanceToPath(Vector3.new(5, 3, 0), Vector3.zero, Vector3.new(10, 0, 0)), 3, 1e-4)
+
+	local plain = kit.Attack[1].Hits[1]
+	local function blocker(look: Vector3)
+		return { Position = Vector3.zero, Look = look, IsBlocking = true }
+	end
+	check("block in front", Verdict.of(plain, Vector3.new(0, 0, -5), blocker(ahead)), "Blocked")
+	check("block from behind fails", Verdict.of(plain, Vector3.new(0, 0, 5), blocker(ahead)), "Hit")
+	check("immune dodges", Verdict.of(plain, Vector3.zero, { Position = Vector3.zero, Look = ahead, IsImmune = true }), "Dodged")
+	check("ragdolled is not hit", Verdict.of(plain, Vector3.zero, { Position = Vector3.zero, Look = ahead, IsRagdolled = true }), "Down")
+
+	for _, name in Moves.Names() do
+		local other = Moves.Kit(name)
+		check(`{name} has four hits`, #other.Attack, 4)
+		for step = 1, 3 do
+			local move = other.Attack[step]
+			within(`{name} hit {step} swing`, move.Opens.Attack, 0.3, 0.5)
+			within(`{name} hit {step} contact`, move.Hits[1].At, 0.15, 0.4)
+			within(`{name} hit {step} stun`, move.Hits[1].Stun, 0.8, 0.85)
+			local nextContact = move.Opens.Attack - move.Hits[1].At + other.Attack[step + 1].Hits[1].At
+			check(`{name} hit {step} links into {step + 1}`, nextContact < move.Hits[1].Stun - 0.15, true)
+		end
+		within(`{name} missed hit 4`, other.Attack[4].Endlag.Whiff, 0.7, 0.8)
+	end
+	within("Gabimaru hit 1", kit.Attack[1].Hits[1].At, 0.15, 0.28)
+	within("Gabimaru hit 4", kit.Attack[4].Hits[1].At, 0.2, 0.37)
+	check("kits override only what they name", kit.Attack[2].Hits[1].Box.Size, Vector3.new(6, 6, 6.8))
+	check("hit 4 swaps stun for ragdoll", kit.Attack[4].Hits[1].Stun, nil)
+	check("close dash keeps the box", kit.DashStrike.Hits[1].Close.Box, kit.DashStrike.Hits[1].Box)
+	local typo = table.clone(kit.Attack[1])
+	typo.Index = nil
+	typo.Damge = 5
+	local isValid, message = pcall(Schema.check, typo)
+	check("a typo is caught", isValid, false)
+	check("and named", string.find(tostring(message), "Damge", 1, true) ~= nil, true)
+
+	check("target ahead scores", AimRules.score(ahead, ahead * 10), 0.05, 1e-3)
+	check("target behind is ignored", AimRules.score(ahead, ahead * -10), nil)
+	check("small gains do not switch", AimRules.pick({ a = 0.5, b = 0.45 }, "a"), "a")
+	check("large gains switch", AimRules.pick({ a = 0.5, b = 0.3 }, "a"), "b")
+	local look = ahead
+	local target = Vector3.new(20, 0, -10)
+	for _ = 1, 240 do
+		look = AimRules.steer(look, target, 1 / 60)
+	end
+	check("lock-on settles in the rest zone", math.deg(look:Angle(target)) <= 7.01, true)
+	check("lock-on look stays unit length", look.Magnitude, 1, 1e-3)
+
+	check("shake starts still", ShakeRules.envelope(0, 0.2), 0)
+	check("shake ends still", ShakeRules.envelope(0.2, 0.2), 0)
+
+	return passed, failures
+end

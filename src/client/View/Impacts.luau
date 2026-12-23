@@ -1,0 +1,39 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Framework = ReplicatedStorage:WaitForChild("Framework")
+local HitBox = require(Framework.Rules.HitBox)
+
+local Effects = require(script.Parent.Effects)
+local Sounds = require(script.Parent.Sounds)
+
+local Impacts = {}
+
+local BLOCK_SOUNDS = 4
+local BLOCK_DISTANCE = 1.75
+
+local function rootOf(model: Model?): BasePart?
+	return model and model:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+function Impacts.show(attacker: Model?, target: Model, hit, outcome: string)
+	local root = rootOf(target)
+	if not root then
+		return
+	end
+	local from = rootOf(attacker)
+	local toAttacker = if from then HitBox.flat(from.Position - root.Position) else root.CFrame.LookVector
+
+	if outcome == "Blocked" then
+		Effects.play("Block", CFrame.lookAlong(root.Position + toAttacker * BLOCK_DISTANCE, toAttacker))
+		Sounds.play("BlockHit" .. math.random(BLOCK_SOUNDS), target:GetAttribute("Kit"), root)
+	elseif outcome == "Hit" then
+		if hit.Effect then
+			Effects.play(hit.Effect, CFrame.lookAlong(root.Position, -toAttacker))
+		end
+		if hit.Sound then
+			Sounds.play(hit.Sound, attacker and attacker:GetAttribute("Kit"), root)
+		end
+	end
+end
+
+return Impacts
