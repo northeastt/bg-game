@@ -51,6 +51,7 @@ local MOVE = {
 	EndsOnContact = "boolean?",
 	CanFeint = "boolean?",
 	Animation = "string?",
+	Blend = "number?",
 	Whoosh = { Optional = { Sound = "string", Lead = "number" } },
 	Hits = { List = HIT },
 }

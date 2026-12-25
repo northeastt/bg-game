@@ -28,15 +28,17 @@ function SwingMotion.attach(character, combatant, now: () -> number)
 
 	cleanup:Add(attacker.Started:Connect(function(swing)
 		local clip = swing.Move.Animation
+		local elapsed = now() - swing.StartedAt
+		local fade = math.max((swing.Move.Blend or View.Fade) - elapsed, View.MinFade)
 		if lastClip and lastClip ~= clip then
-			character.Clips:Stop(lastClip, View.Fade)
+			character.Clips:Stop(lastClip, fade)
 		end
 		lastClip = clip
 		if clip then
 			character.Clips:Play(clip, {
 				Priority = View.Priority,
-				Fade = View.Fade,
-				From = now() - swing.StartedAt,
+				Fade = fade,
+				From = elapsed,
 			})
 		end
 	end))
