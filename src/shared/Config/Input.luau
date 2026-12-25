@@ -11,6 +11,5 @@ return table.freeze({
 	Skill3 = { Key.Three, Key.ButtonR1 },
 	Skill4 = { Key.Four, Key.ButtonR2 },
 	Hitboxes = { Key.LeftBracket },
-	Compare = { Key.X },
 	Report = { Key.RightBracket },
 })
