@@ -43,7 +43,7 @@ return function(Framework)
 
 	local function fighterWith(...: string)
 		now = 0
-		local fighter = Fighter.new(1, Moves.Kit("Gabimaru"), clock)
+		local fighter = Fighter.new(1, Moves.Kit("Ulquiorra"), clock)
 		for index = 1, select("#", ...) do
 			fighter.Status:Add((select(index, ...)))
 		end
@@ -157,7 +157,7 @@ return function(Framework)
 	check("undo removes the whole action", status:Has("SideDashCooldown", "Dashing"), false)
 	check("undo leaves other actions", status:Has("Endlag"), true)
 
-	local kit = Moves.Kit("Gabimaru")
+	local kit = Moves.Kit("Ulquiorra")
 	now = 10
 	local puncher = Fighter.new(2, kit, clock)
 	local steps = {}
@@ -182,16 +182,21 @@ return function(Framework)
 
 	local swinger = Fighter.new(3, kit, clock)
 	now = 20
-	swinger.Swing = Timeline.start(1, kit.Attack[1], 20)
-	check("side dash opens at once", (Gate.check(swinger, "SideDash", 20)), true)
-	check("block waits for the hit", (Gate.check(swinger, "Block", 20.3)), false)
-	check("block opens after it", (Gate.check(swinger, "Block", 20.326)), true)
-	check("next swing waits for the beat", (Gate.check(swinger, "Attack", 20.33)), false)
-	check("slack forgives a small early start", (Gate.check(swinger, "Attack", 20.3, 0.05)), true)
+	local first = kit.Attack[1]
+	local contactAt = now + first.Hits[1].At
+	local blockAt = now + first.Opens.Block
+	local nextAt = now + first.Opens.Attack
+	local freeAt = contactAt + first.Endlag.Blocked
+	swinger.Swing = Timeline.start(1, first, now)
+	check("side dash opens at once", (Gate.check(swinger, "SideDash", now)), true)
+	check("block waits for the hit", (Gate.check(swinger, "Block", contactAt)), false)
+	check("block opens after it", (Gate.check(swinger, "Block", blockAt + 0.001)), true)
+	check("next swing waits for the beat", (Gate.check(swinger, "Attack", nextAt - 0.01)), false)
+	check("slack forgives a small early start", (Gate.check(swinger, "Attack", nextAt - 0.04, 0.05)), true)
 	swinger.Swing.Outcome = "Blocked"
-	Timeline.finish(swinger, swinger.Swing, 20.233, 20.233)
-	check("a blocked hit delays the next", select(2, Gate.check(swinger, "Attack", 20.36)), "Endlag")
-	check("only for its endlag", (Gate.check(swinger, "Attack", 20.42)), true)
+	Timeline.finish(swinger, swinger.Swing, contactAt, contactAt)
+	check("a blocked hit delays the next", select(2, Gate.check(swinger, "Attack", freeAt - 0.01)), "Endlag")
+	check("only for its endlag", (Gate.check(swinger, "Attack", freeAt + 0.01)), true)
 
 	local box = kit.Attack[1].Hits[1].Box
 	local ahead = Vector3.new(0, 0, -1)
@@ -213,18 +218,28 @@ return function(Framework)
 	for _, name in Moves.Names() do
 		local other = Moves.Kit(name)
 		check(`{name} has four hits`, #other.Attack, 4)
+		local gap = 0
+		local stringTime = other.Attack[1].Hits[1].At
 		for step = 1, 3 do
 			local move = other.Attack[step]
+			local hit = move.Hits[1]
+			local nextGap = move.Opens.Attack - hit.At + other.Attack[step + 1].Hits[1].At
 			within(`{name} hit {step} swing`, move.Opens.Attack, 0.3, 0.5)
-			within(`{name} hit {step} contact`, move.Hits[1].At, 0.15, 0.4)
-			within(`{name} hit {step} stun`, move.Hits[1].Stun, 0.8, 0.85)
-			local nextContact = move.Opens.Attack - move.Hits[1].At + other.Attack[step + 1].Hits[1].At
-			check(`{name} hit {step} links into {step + 1}`, nextContact < move.Hits[1].Stun - 0.15, true)
+			within(`{name} hit {step} contact`, hit.At, 0.15, 0.4)
+			within(`{name} hit {step} stun`, hit.Stun, 0.8, 0.85)
+			check(`{name} hit {step} links into {step + 1}`, nextGap < hit.Stun - 0.15, true)
+			check(`{name} gap after hit {step} is wider than the last`, nextGap > gap, true)
+			check(`{name} hit {step} has no jump before the next swing`, move.Opens.Jump >= move.Opens.Attack, true)
+			gap = nextGap
+			stringTime += nextGap
 		end
+		within(`{name} first click to hit 4`, stringTime, 1.35, 1.8)
+		for step, move in other.Attack do
+			within(`{name} hit {step} whoosh before contact`, move.Whoosh.Lead, 0.04, 0.09)
+		end
+		within(`{name} hit 4 contact`, other.Attack[4].Hits[1].At, 0.2, 0.42)
 		within(`{name} missed hit 4`, other.Attack[4].Endlag.Whiff, 0.7, 0.8)
 	end
-	within("Gabimaru hit 1", kit.Attack[1].Hits[1].At, 0.15, 0.28)
-	within("Gabimaru hit 4", kit.Attack[4].Hits[1].At, 0.2, 0.37)
 	check("kits override only what they name", kit.Attack[2].Hits[1].Box.Size, Vector3.new(6, 6, 6.8))
 	check("hit 4 swaps stun for ragdoll", kit.Attack[4].Hits[1].Stun, nil)
 	check("close dash keeps the box", kit.DashStrike.Hits[1].Close.Box, kit.DashStrike.Hits[1].Box)

@@ -8,6 +8,8 @@ local Moves = require(Framework.Moves)
 local Ragdoll = require(Framework.Motion.Ragdoll)
 local Signal = require(Framework.Packages.Signal)
 
+local Weapons = require(script.Parent.Weapons)
+
 local Roster = {}
 Roster.__index = Roster
 
@@ -38,6 +40,7 @@ function Roster:Add(model: Model, kitName: string, receive: (kind: string, messa
 	}
 	self.Entries[entry.Id] = entry
 
+	Weapons.attach(model, entry.Fighter.Kit)
 	Ragdoll.Build(model)
 	self:Publish(entry)
 	entry.cleanup:Add(entry.Humanoid.Died:Connect(function()

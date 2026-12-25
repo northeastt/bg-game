@@ -1,7 +1,9 @@
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Framework.Config.Dummies)
+local Framework = ReplicatedStorage.Framework
+local CombatConfig = require(Framework.Config.Combat)
+local Config = require(Framework.Config.Dummies)
+local Moves = require(Framework.Moves)
 
 local Brains = require(script.Parent.Brains)
 local Npc = require(script.Parent.Npc)
@@ -9,43 +11,58 @@ local Npc = require(script.Parent.Npc)
 local Dummies = {}
 Dummies.__index = Dummies
 
-local function buildModel(name: string, position: Vector3): Model
-	local model = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R6)
-	model.Name = name
+local function brainOf(template: Model)
+	local name = template:GetAttribute("Brain") or Config.DefaultBrain
+	if not Brains[name] then
+		warn(`{template.Name} has an unknown Brain: {name}`)
+	end
+	return Brains[name] or Brains[Config.DefaultBrain]
+end
+
+local function kitOf(template: Model): string
+	local wanted = template:GetAttribute("Kit")
+	return if Moves.Has(wanted) then wanted else CombatConfig.DefaultKit
+end
+
+local function build(template: Model): Model
+	local model = template:Clone()
 	for _, item in model:GetDescendants() do
-		if item:IsA("BaseScript") then
-			item:Destroy()
+		if item:IsA("BasePart") then
+			item.Anchored = false
 		end
 	end
-	model:PivotTo(CFrame.new(position) * CFrame.Angles(0, math.pi, 0))
+	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	if not humanoid:FindFirstChildOfClass("Animator") then
+		Instance.new("Animator").Parent = humanoid
+	end
 	return model
 end
 
 function Dummies.new(arena)
-	local folder = Instance.new("Folder")
-	folder.Name = "Dummies"
-	folder.Parent = workspace
-
-	local self = setmetatable({ arena = arena, folder = folder, active = {} }, Dummies)
-	for _, spec in Config.List do
-		task.spawn(self.Spawn, self, spec)
+	local self = setmetatable({ arena = arena, active = {} }, Dummies)
+	self.folder = workspace:FindFirstChild(Config.Folder)
+	for _, template in if self.folder then self.folder:GetChildren() else {} do
+		if template:IsA("Model") and template:FindFirstChildOfClass("Humanoid") then
+			template.Parent = nil
+			task.spawn(self.Spawn, self, template)
+		end
 	end
 	return self
 end
 
-function Dummies:Spawn(spec)
-	local model = buildModel(spec.Name, spec.Position)
+function Dummies:Spawn(template: Model)
+	local model = build(template)
 	model.Parent = self.folder
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	root:SetNetworkOwner(nil)
 
-	local npc = Npc.new(self.arena, model, spec.Kit, Brains[spec.Brain])
+	local npc = Npc.new(self.arena, model, kitOf(template), brainOf(template))
 	self.active[npc] = true
 	npc.Entry.Humanoid.Died:Once(function()
 		self.active[npc] = nil
 		task.wait(Config.RespawnTime)
 		npc:Destroy()
-		self:Spawn(spec)
+		self:Spawn(template)
 	end)
 end
 

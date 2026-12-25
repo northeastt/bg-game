@@ -123,7 +123,7 @@ return function(Framework)
 		}
 		player.Up = Wire.new(self, ping / 2)
 		player.Down = Wire.new(self, ping / 2)
-		player.Real = Fighter.new(id, options.CustomKit or Moves.Kit(options.Kit or "Gabimaru"), now)
+		player.Real = Fighter.new(id, options.CustomKit or Moves.Kit(options.Kit or "Ulquiorra"), now)
 		self.players[id] = player
 		self.referee:Add(player.Real)
 

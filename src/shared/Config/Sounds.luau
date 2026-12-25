@@ -32,7 +32,7 @@ return table.freeze({
 		Fall = sound(126466404384862, 0.05),
 	}),
 
-	Levi = table.freeze({
+	Ulquiorra = table.freeze({
 		Swing1 = sound(138524822106519, 0.11),
 		Swing2 = sound(101018448015247, 0.11),
 		Swing3 = sound(122987271009779, 0.11),

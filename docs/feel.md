@@ -10,13 +10,12 @@ Seconds from the start of the swing.
 |---|---|---|---|---|---|
 | Shared: contact | 0.233 | 0.2 | 0.278 | 0.356 | GL |
 | Shared: next swing | 0.36 | 0.34 | 0.39 | | GL |
-| Gabimaru: contact | 0.233 | 0.267 | 0.283 | 0.3 | GL |
-| Gabimaru: next swing | 0.34 | 0.36 | 0.45 | | GL |
-| Levi: contact | 0.267 | 0.217 | 0.383 | 0.417 | GL |
-| Levi: next swing | 0.367 | 0.317 | 0.483 | | GL |
+| Ulquiorra: contact | 0.3 | 0.267 | 0.3 | 0.333 | His clips |
+| Ulquiorra: next swing | 0.417 | 0.383 | 0.45 | | Ours |
 
 - Hits 1 to 3 stun for 0.8 s and do 2 damage. Hit 4 ragdolls for 2 s and does 4.
-- Levi's hits 3 and 4 are slower than the usual range (0.28 and 0.37 at most). That is his own tuning.
+- Ulquiorra's gaps between hits are 0.384, 0.416 and 0.483 s. They widen toward hit 4, so the string has a rhythm. The Strongest Battlegrounds uses 0.384, 0.467 and 0.522.
+- Ulquiorra's hits 1 and 3 land at 0.3 s. The usual limit is 0.28, but that is when the sword arrives.
 - The combo resets after 1.3 s. That is ours: Grand Line uses 1.1 and the other games 1.25 to 1.35.
 - Missing hit 4 locks you for 0.7 s. A miss with the uptilt or the downslam locks you for 0.65 s.
 - A blocked hit 1, 2 or 3 costs 0.18 s, and a blocked hit 4 costs 0.55 s.

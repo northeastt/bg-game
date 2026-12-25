@@ -3,7 +3,7 @@
 ## The rules everything follows
 
 1. **One check.** Whether an action can start is decided in `Rules/Gate.luau`. The client and the server run the same code, so they agree.
-2. **One file per move.** Nothing else holds a move's timing. Animation markers are not used.
+2. **One file per move.** The game never waits for animation events, because the server needs the times too. The clips carry `Swing` and `Hit` events, and a test checks that they match the move file.
 3. **Every action has a number.** The client starts action 12 at once and tells the server. If the server refuses it, everything tagged 12 is undone together.
 4. **One hit per exchange.** The earlier contact wins. Two players never hit each other with the same exchange.
 5. **One push per body.** Dashes, knockback and vaults all go through `Motion/Mover.luau`. A new push replaces the old one.
@@ -19,7 +19,7 @@
 | Shown right away | Waits for the server |
 |---|---|
 | Swing, dash, block pose | Damage |
-| Hit effect, sound, shake | Knockback |
+| Hit effect, sound, shake, damage number | Knockback |
 | The victim's flinch | Stun and ragdoll |
 
 ## Lag
@@ -74,6 +74,8 @@ Client code can also set these on its own fighter: `Rooted`, `NoTurn`, `ForceTur
 | `Motion/Body` | Joins a character to its `Combatant`, so swings, blocks, dashes and hits move it |
 | `client/Session` | Builds all of the above for your character, once per spawn |
 | `server/Arena` | Runs the `Referee` over everyone in the `Roster` |
+| `server/Weapons` | Joins a character's weapon to its arm on spawn |
+| `server/Npc/Dummies` | Turns the models in `Workspace.Dummies` into training dummies |
 | `server/Npc/Npc` | A player with zero ping. It uses the same `Combatant` and the same messages |
 
 ## Check these first in Play

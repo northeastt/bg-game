@@ -1,5 +1,5 @@
 return table.freeze({
-	DefaultKit = "Gabimaru",
+	DefaultKit = "Ulquiorra",
 
 	Timing = table.freeze({
 		Tolerance = 0.05,

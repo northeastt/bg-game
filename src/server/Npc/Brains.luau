@@ -4,7 +4,7 @@ local Config = require(ReplicatedStorage.Framework.Config.Dummies)
 
 local Brains = {}
 
-local DASHES = { "Left", "Right", "Back" }
+local DASHES = { "Right", "Left" }
 
 local function watch(npc)
 	local target, distance = npc:Nearest(Config.SightRange)
@@ -35,10 +35,14 @@ end
 
 function Brains.Dash(npc)
 	watch(npc)
+	local memory = npc.Memory
 	local now = npc:Now()
-	if now >= (npc.Memory.DashAt or 0) then
-		npc.Memory.DashAt = now + Config.DashInterval
-		npc.Combatant:Dash(DASHES[math.random(#DASHES)])
+	if now >= (memory.DashAt or 0) then
+		memory.DashAt = now + Config.DashInterval
+		local dashes = memory.Dashes or 0
+		if npc.Combatant:Dash(DASHES[dashes % #DASHES + 1]) then
+			memory.Dashes = dashes + 1
+		end
 	end
 end
 

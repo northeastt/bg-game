@@ -1,9 +1,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local SUITES = { "Spec", "Fights" }
+local SUITES = { "Spec", "Fights", "Clips" }
+local SHARED_ONLY = "Plain"
 
 return function()
 	local framework = ReplicatedStorage.Framework:Clone()
+	local plain = Instance.new("Folder")
+	plain.Name = SHARED_ONLY
+	plain.Parent = framework.Moves
 	local isClean = true
 	for _, name in SUITES do
 		local startedAt = os.clock()

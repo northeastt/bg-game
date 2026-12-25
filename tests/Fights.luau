@@ -7,6 +7,10 @@ return function(Framework)
 	local AHEAD = Vector3.new(0, 0, -1)
 	local PINGS = { 0, 0.05, 0.15, 0.25 }
 
+	local KIT = Moves.Kit("Ulquiorra")
+	local FIRST, LAST = KIT.Attack[1], KIT.Attack[4]
+	local CONTACT = FIRST.Hits[1].At
+
 	local function check(name: string, actual: any, expected: any)
 		if actual == expected then
 			passed += 1
@@ -100,11 +104,12 @@ return function(Framework)
 		check(`{name}: four swings`, #a.Swings, 4)
 		check(`{name}: hits`, outcomes(arena, a.Id), "Hit Hit Hit Hit")
 		check(`{name}: damage`, 1000 - b.Health, 10)
-		local gaps = {}
-		for index = 2, 4 do
-			table.insert(gaps, string.format("%.2f", a.Swings[index].StartedAt - a.Swings[index - 1].StartedAt))
+		local gaps, beats = {}, {}
+		for index = 1, 3 do
+			gaps[index] = string.format("%.2f", a.Swings[index + 1].StartedAt - a.Swings[index].StartedAt)
+			beats[index] = string.format("%.2f", KIT.Attack[index].Opens.Attack)
 		end
-		check(`{name}: even rhythm`, table.concat(gaps, " "), "0.34 0.36 0.45")
+		check(`{name}: keeps the rhythm`, table.concat(gaps, " "), table.concat(beats, " "))
 		agree(name, arena, { a, b })
 	end
 
@@ -119,15 +124,16 @@ return function(Framework)
 				end
 			end)
 			b.Think = function(player, now)
-				if firstHitAt and not player.Combatant.Fighter.Status:Has("Ragdolled") and now < firstHitAt + 1 then
+				if firstHitAt and not player.Combatant.Fighter.Status:Has("Ragdolled") and now < firstHitAt + 1.5 then
 					if player.Combatant:Dash("Left") then
 						escapes += 1
 					end
 				end
 			end
 			a.Combatant:Attack(true)
-			arena:Run(1.45)
+			arena:Run(1.55)
 			a.Combatant:Attack(false)
+			arena:Run(0.25)
 			check(`{name}: the string is a true combo`, escapes, 0)
 		end
 	end
@@ -186,6 +192,19 @@ return function(Framework)
 		agree(name, arena, { a, b })
 	end
 
+	for _, ping in PINGS do
+		local name = `faster character at {ping * 1000} ms`
+		local arena, a, b = duel({ PingA = ping, PingB = 0.1, KitA = "Plain" })
+		a.Combatant:Attack(true)
+		a.Combatant:Attack(false)
+		b.Combatant:Attack(true)
+		b.Combatant:Attack(false)
+		arena:Run(1.2)
+		check(`{name}: the faster M1 lands`, outcomes(arena, a.Id), "Hit")
+		check(`{name}: and takes nothing back`, a.Health, 1000)
+		agree(name, arena, { a, b })
+	end
+
 	for _, pings in { { 0.05, 0.05 }, { 0.05, 0.2 }, { 0.2, 0.05 }, { 0.25, 0.25 } } do
 		local name = `block at {pings[1] * 1000}/{pings[2] * 1000} ms`
 		local arena, a, b = duel({ PingA = pings[1], PingB = pings[2] })
@@ -202,7 +221,7 @@ return function(Framework)
 		local late, c, d = duel({ PingA = pings[1], PingB = pings[2] })
 		c.Combatant:Attack(true)
 		c.Combatant:Attack(false)
-		late:Run(0.3)
+		late:Run(CONTACT + 0.07)
 		d.Combatant:Block(true)
 		late:Run(0.8)
 		check(`{name}: raised too late`, outcomes(late, c.Id), "Hit")
@@ -366,7 +385,8 @@ return function(Framework)
 		for index = 2, #a.Swings do
 			slowest = math.max(slowest, a.Swings[index].StartedAt - a.Swings[index - 1].StartedAt)
 		end
-		check("whiffing: hit 4 costs its endlag", slowest >= 0.99 and slowest <= 1.05, true)
+		local cost = LAST.Hits[1].At + LAST.Endlag.Whiff
+		check("whiffing: hit 4 costs its endlag", slowest >= cost - 0.01 and slowest <= cost + 0.05, true)
 		agree("whiffing", arena, { a, b })
 	end
 
@@ -399,7 +419,7 @@ return function(Framework)
 	Schema.check(burst)
 	table.insert(Moves.ByIndex, burst)
 	burst.Index = #Moves.ByIndex
-	local skilled = table.clone(Moves.Kit("Gabimaru"))
+	local skilled = table.clone(KIT)
 	skilled.Skills = { burst }
 
 	for _, ping in PINGS do
@@ -414,7 +434,7 @@ return function(Framework)
 		a.Combatant:Skill(1)
 		arena:Run(1.5)
 		check(`{name}: waits for the M1, then comes out`, #a.Swings, 2)
-		check(`{name}: starts on the beat`, math.abs(a.Swings[2].StartedAt - a.Swings[1].StartedAt - 0.34) < 0.02, true)
+		check(`{name}: starts on the beat`, math.abs(a.Swings[2].StartedAt - a.Swings[1].StartedAt - FIRST.Opens.Skill) < 0.02, true)
 		check(`{name}: every hit lands`, outcomes(arena, a.Id), "Hit Hit Hit")
 		check(`{name}: damage`, 1000 - b.Health, 10)
 		a.Combatant:Skill(1)
@@ -461,7 +481,7 @@ return function(Framework)
 		a.Combatant:Attack(true)
 		a.Combatant:Attack(false)
 		local swing = a.Swings[1]
-		arena:Run(0.24)
+		arena:Run(CONTACT + 0.01)
 		arena.referee:Claim(a.Real, {
 			Id = swing.Id,
 			Hit = 1,
@@ -477,7 +497,7 @@ return function(Framework)
 		a.Combatant:Attack(true)
 		a.Combatant:Attack(false)
 		local swing = a.Swings[1]
-		arena:Run(0.24)
+		arena:Run(CONTACT + 0.01)
 		arena.referee:Claim(a.Real, {
 			Id = swing.Id,
 			Hit = 1,
@@ -506,7 +526,7 @@ return function(Framework)
 				Ping = random:NextNumber(0, 0.25),
 				Position = position,
 				Look = AHEAD,
-				Kit = if index % 2 == 0 then "Levi" else "Gabimaru",
+				Kit = if index % 2 == 0 then "Plain" else "Ulquiorra",
 			})
 			players[index].Look = (Vector3.new(0, 3, 0) - position).Unit
 			players[index].Think = function(player)

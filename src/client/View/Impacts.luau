@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Framework = ReplicatedStorage:WaitForChild("Framework")
 local HitBox = require(Framework.Rules.HitBox)
 
+local DamageNumbers = require(script.Parent.DamageNumbers)
 local Effects = require(script.Parent.Effects)
 local Sounds = require(script.Parent.Sounds)
 
@@ -27,6 +28,7 @@ function Impacts.show(attacker: Model?, target: Model, hit, outcome: string)
 		Effects.play("Block", CFrame.lookAlong(root.Position + toAttacker * BLOCK_DISTANCE, toAttacker))
 		Sounds.play("BlockHit" .. math.random(BLOCK_SOUNDS), target:GetAttribute("Kit"), root)
 	elseif outcome == "Hit" then
+		DamageNumbers.show(root, hit.Damage)
 		if hit.Effect then
 			Effects.play(hit.Effect, CFrame.lookAlong(root.Position, -toAttacker))
 		end
