@@ -224,13 +224,15 @@ return function(Framework)
 			local move = other.Attack[step]
 			local hit = move.Hits[1]
 			local nextGap = move.Opens.Attack - hit.At + other.Attack[step + 1].Hits[1].At
-			within(`{name} hit {step} swing`, move.Opens.Attack, 0.3, 0.5)
+			within(`{name} hit {step} swing`, move.Opens.Attack, 0.3, 0.55)
 			within(`{name} hit {step} contact`, hit.At, 0.15, 0.4)
 			within(`{name} hit {step} stun`, hit.Stun, 0.8, 0.85)
+			local blockCost = hit.At + move.Endlag.Blocked - move.Opens.Attack
+			within(`{name} hit {step} blocked slows the next`, blockCost, 0.02, 0.09)
 			check(`{name} hit {step} links into {step + 1}`, nextGap < hit.Stun - 0.15, true)
-			check(`{name} gap after hit {step} is wider than the last`, nextGap > gap, true)
+			check(`{name} gap after hit {step} is wider than the first`, step == 1 or nextGap > gap, true)
 			check(`{name} hit {step} has no jump before the next swing`, move.Opens.Jump >= move.Opens.Attack, true)
-			gap = nextGap
+			gap = if step == 1 then nextGap else gap
 			stringTime += nextGap
 		end
 		within(`{name} first click to hit 4`, stringTime, 1.35, 1.8)

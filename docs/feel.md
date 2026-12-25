@@ -10,17 +10,17 @@ Seconds from the start of the swing.
 |---|---|---|---|---|---|
 | Shared: contact | 0.233 | 0.2 | 0.278 | 0.356 | GL |
 | Shared: next swing | 0.36 | 0.34 | 0.39 | | GL |
-| Ulquiorra: contact | 0.3 | 0.267 | 0.3 | 0.333 | His clips |
-| Ulquiorra: next swing | 0.417 | 0.383 | 0.45 | | Ours |
+| Ulquiorra: contact | 0.3 | 0.2 | 0.3 | 0.233 | His clips, retimed |
+| Ulquiorra: next swing | 0.5 | 0.433 | 0.517 | | Matched to a reference video |
 
 - Hits 1 to 3 stun for 0.8 s and do 2 damage. Hit 4 ragdolls for 2 s and does 4.
-- Ulquiorra's gaps between hits are 0.384, 0.416 and 0.483 s. They widen toward hit 4, so the string has a rhythm. The Strongest Battlegrounds uses 0.384, 0.467 and 0.522.
+- Ulquiorra's gaps between hits are 0.4, 0.533 and 0.45 s. The first is the quickest.
 - Ulquiorra's hits 1 and 3 land at 0.3 s. The usual limit is 0.28, but that is when the sword arrives.
-- `Blend` in a move file is how long the last clip fades into it. Ulquiorra uses 0.14 s for hits 2 and 4.
-- `Bridge` replaces the fade when two poses are too far apart to mix. Ulquiorra uses 0.15 s going into hit 3, where a fade of 0.075 s or more flips the sword. The clip starts at once, and the leftover difference from the old pose eases out. The left arm is worked out from the sword arm so both hands stay together. The code is `src/client/View/Bridge.luau`; it only changes how the character looks on each screen.
+- Clips 2 to 4 are retimed copies of his originals with the same poses: a quicker wind-up, a short hold, and the slash spread over about 8 frames. The originals are 128338005066493, 105500576847683 and 94794537919629. Hit 1 is still the original.
+- `Blend` in a move file is how long the last clip fades into it. `Bridge` replaces that fade: the clip starts at once, and the leftover difference from the old pose eases out. The left arm is worked out from the sword arm so both hands stay together. Ulquiorra uses 0.12, 0.15 and 0.12 s for hits 2 to 4. A plain fade into hit 3 flips the sword from 0.075 s, and fades into 2 and 4 jump when a frame is late. The code is `src/client/View/Bridge.luau`; it only changes how the character looks on each screen.
 - The combo resets after 1.3 s. That is ours: Grand Line uses 1.1 and the other games 1.25 to 1.35.
 - Missing hit 4 locks you for 0.7 s. A miss with the uptilt or the downslam locks you for 0.65 s.
-- A blocked hit 1, 2 or 3 costs 0.18 s, and a blocked hit 4 costs 0.55 s.
+- A blocked hit 1, 2 or 3 delays the next swing by 0.03 to 0.07 s past the beat. The shared endlag is 0.18 s; Ulquiorra's is 0.263, 0.297 and 0.247 s because his beats are longer. A blocked hit 4 costs 0.55 s.
 - M1s and dashes pressed up to 0.22 s early still come out.
 
 ## Dashes

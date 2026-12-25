@@ -1,7 +1,7 @@
 return {
-	Blend = 0.14,
+	Bridge = 0.12,
 	Whoosh = { Lead = 0.05 },
 	Hits = {
-		{ At = 0.333 },
+		{ At = 0.233 },
 	},
 }
