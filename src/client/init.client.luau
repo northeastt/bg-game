@@ -1,8 +1,8 @@
 local Players = game:GetService("Players")
 
+local Bridge = require(script.View.Bridge)
 local Input = require(script.Input)
 local Onlooker = require(script.View.Onlooker)
-local Poses = require(script.View.Poses)
 local Preload = require(script.Preload)
 local Session = require(script.Session)
 
@@ -50,7 +50,7 @@ end
 
 task.spawn(Preload.run)
 Onlooker.start(player)
-Poses.start()
+Bridge.start()
 player.CharacterAdded:Connect(startSession)
 player.CharacterRemoving:Connect(endSession)
 if player.Character then

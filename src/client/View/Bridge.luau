@@ -1,6 +1,16 @@
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Framework = ReplicatedStorage:WaitForChild("Framework")
+local BridgeTimes = require(Framework.Motion.BridgeTimes)
+local Moves = require(Framework.Moves)
+
+local Rivals = require(script.Parent.Parent.Combat.Rivals)
+
 local Bridge = {}
 Bridge.__index = Bridge
 
+local PART_TIMEOUT = 10
 local MIN_TIME = 0.1
 local HOLD_UNTIL = 0.4
 local STALE = 1e-3
@@ -8,7 +18,9 @@ local MAX_TURN = 14
 local MAX_SHIFT = 14
 local PRIORITY = Enum.AnimationPriority.Action2
 local LEAD, FOLLOW = "Right Shoulder", "Left Shoulder"
-local FREE = { ["Right Hip"] = true, ["Left Hip"] = true }
+
+local running = {}
+local histories = {}
 
 local function smooth(alpha: number): number
 	return alpha * alpha * alpha * (alpha * (alpha * 6 - 15) + 10)
@@ -60,7 +72,7 @@ end
 local function motorsOf(model: Model): { Motor6D }
 	local motors = {}
 	for _, item in model:GetDescendants() do
-		if item:IsA("Motor6D") and item.Part0 and item.Part1 and not FREE[item.Name] then
+		if item:IsA("Motor6D") and item.Part0 and item.Part1 then
 			table.insert(motors, item)
 		end
 	end
@@ -166,6 +178,53 @@ function Bridge:Step(deltaTime: number): boolean
 		motor.Transform = transform
 	end
 	return true
+end
+
+local function finish(model: Model)
+	local bridge = running[model]
+	if bridge then
+		running[model] = nil
+		bridge:Finish()
+	end
+end
+
+local function watch(model: Model)
+	local humanoid = model:WaitForChild("Humanoid", PART_TIMEOUT)
+	local animator = humanoid and humanoid:WaitForChild("Animator", PART_TIMEOUT)
+	local kitName = model:GetAttribute("Kit")
+	if not animator or not Moves.Has(kitName) then
+		return
+	end
+	local lengths = BridgeTimes.of(kitName :: string)
+	if not next(lengths) then
+		return
+	end
+	histories[model] = Bridge.history(model)
+	animator.AnimationPlayed:Connect(function(track)
+		local length = track.Animation and lengths[track.Animation.AnimationId]
+		if length then
+			finish(model)
+			running[model] = Bridge.new(model, track, length, histories[model])
+		end
+	end)
+	model.Destroying:Once(function()
+		finish(model)
+		histories[model] = nil
+	end)
+end
+
+function Bridge.start()
+	Rivals.each(watch)
+	RunService.PreSimulation:Connect(function(deltaTime)
+		for model, bridge in running do
+			if not model.Parent or not bridge:Step(deltaTime) then
+				finish(model)
+			end
+		end
+		for _, history in histories do
+			Bridge.remember(history, deltaTime)
+		end
+	end)
 end
 
 return Bridge

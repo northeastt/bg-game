@@ -2,7 +2,6 @@ local Priority = Enum.AnimationPriority
 
 return table.freeze({
 	Swing = table.freeze({ Priority = Priority.Action, Fade = 0.05, MinFade = 0.01, StopFade = 0.1 }),
-	Legs = table.freeze({ FullSpeed = 5, Rate = 16, Sink = 0.25 }),
 	Block = table.freeze({ Priority = Priority.Action, Fade = 0.05, StopFade = 0.08 }),
 	BlockReact = table.freeze({ Priority = Priority.Action2, Fade = 0.05 }),
 	React = table.freeze({ Priority = Priority.Action3, Fade = 0.05, StopFade = 0.1, HandoffFade = 0.06 }),
