@@ -92,6 +92,7 @@ return {
 | Lock on | | Left stick click |
 | Skills | 1 to 4 | L1, L2, R1, R2 |
 | Show hit boxes (Studio only) | [ | |
+| Swap M1 clips with a reference rig (Studio only) | X | |
 | Print the combat report (Studio only) | ] | |
 
 Hold jump on the fourth M1 for an uptilt. Do the fourth M1 in the air for a downslam. Dash sideways or back while ragdolled to evade.

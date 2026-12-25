@@ -9,6 +9,7 @@ local MapCast = require(Framework.Util.MapCast)
 local Moves = require(Framework.Moves)
 
 local Client = script.Parent
+local Compare = require(Client.Debug.Compare)
 local Controls = require(Client.Controls)
 local DashInput = require(Client.Movement.DashInput)
 local Footsteps = require(Client.Movement.Footsteps)
@@ -87,6 +88,7 @@ function Session.new(model: Model, input)
 	if RunService:IsStudio() then
 		Recorder.attach(character, combatant, input)
 		HitboxView.attach(character, combatant, input)
+		Compare.attach(character, input)
 	end
 
 	character.Cleanup:Add(Link.bind(function(kind, message)
