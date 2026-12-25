@@ -4,6 +4,7 @@ local HALF_FRAME = 0.009
 
 return function(Framework)
 	local Animations = require(Framework.Config.Animations)
+	local BridgeTimes = require(Framework.Motion.BridgeTimes)
 	local Clips = require(Framework.Motion.Clips)
 	local Moves = require(Framework.Moves)
 
@@ -60,6 +61,15 @@ return function(Framework)
 			local swingAt = move.Hits[1].At - move.Whoosh.Lead
 			local at = events.Swing[1] or math.huge
 			check(name, math.abs(at - swingAt) <= HALF_FRAME, `the whoosh is at {swingAt}, the Swing event is at {at}`)
+		end
+	end
+
+	for _, kitName in Moves.Names() do
+		local worked, times = pcall(BridgeTimes.of, kitName)
+		check(`{kitName} bridges`, worked, tostring(times))
+		for _, move in if worked then Moves.Kit(kitName).Attack else {} do
+			local id = Clips.idOf(kitName, move.Animation)
+			check(`{kitName} {move.Name} bridge`, not id or times[id] == move.Bridge, "is not used")
 		end
 	end
 

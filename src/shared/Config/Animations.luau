@@ -8,10 +8,10 @@ return table.freeze({
 	}),
 
 	Ulquiorra = table.freeze({
-		Basic1 = 118195595219296,
-		Basic2 = 116959293643246,
-		Basic3 = 82139688991526,
-		Basic4 = 140049885900389,
+		Basic1 = 135977294720199,
+		Basic2 = 87168507696660,
+		Basic3 = 81967666794511,
+		Basic4 = 93369014580900,
 		Merciless = 128046612455383,
 	}),
 })

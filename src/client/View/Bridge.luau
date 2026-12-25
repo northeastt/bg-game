@@ -2,7 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Framework = ReplicatedStorage:WaitForChild("Framework")
-local Clips = require(Framework.Motion.Clips)
+local BridgeTimes = require(Framework.Motion.BridgeTimes)
 local Moves = require(Framework.Moves)
 
 local Rivals = require(script.Parent.Parent.Combat.Rivals)
@@ -14,13 +14,49 @@ local PART_TIMEOUT = 10
 local MIN_TIME = 0.1
 local HOLD_UNTIL = 0.4
 local STALE = 1e-3
+local MAX_TURN = 14
+local MAX_SHIFT = 14
 local PRIORITY = Enum.AnimationPriority.Action2
 local LEAD, FOLLOW = "Right Shoulder", "Left Shoulder"
 
 local running = {}
+local histories = {}
 
 local function smooth(alpha: number): number
 	return alpha * alpha * alpha * (alpha * (alpha * 6 - 15) + 10)
+end
+
+local function carry(alpha: number): number
+	return alpha * (1 - alpha) ^ 3 * (1 + 3 * alpha)
+end
+
+local function capped(vector: Vector3, most: number): Vector3
+	return if vector.Magnitude > most then vector.Unit * most else vector
+end
+
+local function turnOf(rotation: CFrame): Vector3
+	local axis, angle = rotation:ToAxisAngle()
+	return axis * angle
+end
+
+local function rotationOf(turn: Vector3): CFrame
+	local angle = turn.Magnitude
+	return if angle < 1e-5 then CFrame.identity else CFrame.fromAxisAngle(turn / angle, angle)
+end
+
+local function gap(from: CFrame, before: CFrame, clip: CFrame, deltaTime: number)
+	local inverse = clip.Rotation:Inverse()
+	local turn = turnOf(from.Rotation * inverse)
+	local last = turnOf(before.Rotation * inverse)
+	if (turn - last).Magnitude > math.pi then
+		last -= last.Unit * 2 * math.pi
+	end
+	return {
+		Turn = turn,
+		Shift = from.Position - clip.Position,
+		TurnSpeed = capped((turn - last) / deltaTime, MAX_TURN),
+		ShiftSpeed = capped((from.Position - before.Position) / deltaTime, MAX_SHIFT),
+	}
 end
 
 local function placed(motor: Motor6D, transform: CFrame): CFrame
@@ -43,7 +79,19 @@ local function motorsOf(model: Model): { Motor6D }
 	return motors
 end
 
-function Bridge.new(model: Model, track: AnimationTrack, length: number)
+function Bridge.history(model: Model)
+	return { motors = motorsOf(model), now = {}, before = {}, deltaTime = 0 }
+end
+
+function Bridge.remember(history, deltaTime: number)
+	history.now, history.before = history.before, history.now
+	history.deltaTime = deltaTime
+	for _, motor in history.motors do
+		history.now[motor] = motor.Transform
+	end
+end
+
+function Bridge.new(model: Model, track: AnimationTrack, length: number, history)
 	local torso = model:FindFirstChild("Torso")
 	local self = setmetatable({
 		track = track,
@@ -52,12 +100,15 @@ function Bridge.new(model: Model, track: AnimationTrack, length: number)
 		lead = torso and torso:FindFirstChild(LEAD),
 		follow = torso and torso:FindFirstChild(FOLLOW),
 		from = {},
+		before = if history then table.clone(history.before) else {},
+		beforeTime = if history then history.deltaTime else 0,
 		clip = {},
 		written = {},
 		elapsed = 0,
 	}, Bridge)
 	for _, motor in motorsOf(model) do
-		self.from[motor] = motor.Transform
+		self.from[motor] = history and history.now[motor] or motor.Transform
+		self.before[motor] = self.before[motor] or self.from[motor]
 	end
 	track.Priority = PRIORITY
 	return self
@@ -80,18 +131,16 @@ function Bridge:InHand(pose): CFrame
 	return placed(self.lead, pose[self.lead]):ToObjectSpace(placed(self.follow, pose[self.follow]))
 end
 
-function Bridge:Begin()
-	self.time = math.max(self.length - self.track.TimePosition, MIN_TIME)
+function Bridge:Begin(deltaTime: number)
+	self.elapsed = deltaTime
+	self.time = math.max(self.length - self.track.TimePosition, MIN_TIME) + deltaTime
 	self.offsets = {}
+	local beforeTime = math.max(self.beforeTime, STALE)
 	for motor, from in self.from do
-		self.offsets[motor] = {
-			Turn = from.Rotation * self.clip[motor].Rotation:Inverse(),
-			Shift = from.Position - self.clip[motor].Position,
-		}
+		self.offsets[motor] = gap(from, self.before[motor], self.clip[motor], beforeTime)
 	end
 	if self.lead and self.follow then
-		local from, clip = self:InHand(self.from), self:InHand(self.clip)
-		self.handOffset = { Turn = from.Rotation * clip.Rotation:Inverse(), Shift = from.Position - clip.Position }
+		self.handOffset = gap(self:InHand(self.from), self:InHand(self.before), self:InHand(self.clip), beforeTime)
 	end
 end
 
@@ -102,7 +151,7 @@ function Bridge:Step(deltaTime: number): boolean
 
 	self:ReadClip()
 	if not self.offsets then
-		self:Begin()
+		self:Begin(deltaTime)
 	else
 		self.elapsed += deltaTime
 	end
@@ -111,9 +160,12 @@ function Bridge:Step(deltaTime: number): boolean
 		return true
 	end
 
-	local alpha = smooth(self.elapsed / self.time)
+	local alpha = self.elapsed / self.time
+	local left, carried = 1 - smooth(alpha), carry(alpha) * self.time
 	local function ease(offset, clip: CFrame): CFrame
-		return offset.Turn:Lerp(CFrame.identity, alpha) * clip.Rotation + clip.Position + offset.Shift * (1 - alpha)
+		local turn = offset.Turn * left + offset.TurnSpeed * carried
+		local shift = offset.Shift * left + offset.ShiftSpeed * carried
+		return rotationOf(turn) * clip.Rotation + clip.Position + shift
 	end
 	for motor, offset in self.offsets do
 		self.written[motor] = ease(offset, self.clip[motor])
@@ -136,16 +188,6 @@ local function finish(model: Model)
 	end
 end
 
-local function bridgesOf(kitName: string)
-	local lengths = {}
-	for _, move in Moves.ByIndex do
-		if move.Kit == kitName and move.Animation and move.Bridge then
-			lengths[Clips.idOf(kitName, move.Animation)] = move.Bridge
-		end
-	end
-	return lengths
-end
-
 local function watch(model: Model)
 	local humanoid = model:WaitForChild("Humanoid", PART_TIMEOUT)
 	local animator = humanoid and humanoid:WaitForChild("Animator", PART_TIMEOUT)
@@ -153,16 +195,21 @@ local function watch(model: Model)
 	if not animator or not Moves.Has(kitName) then
 		return
 	end
-	local lengths = bridgesOf(kitName :: string)
+	local lengths = BridgeTimes.of(kitName :: string)
+	if not next(lengths) then
+		return
+	end
+	histories[model] = Bridge.history(model)
 	animator.AnimationPlayed:Connect(function(track)
 		local length = track.Animation and lengths[track.Animation.AnimationId]
 		if length then
 			finish(model)
-			running[model] = Bridge.new(model, track, length)
+			running[model] = Bridge.new(model, track, length, histories[model])
 		end
 	end)
 	model.Destroying:Once(function()
 		finish(model)
+		histories[model] = nil
 	end)
 end
 
@@ -173,6 +220,9 @@ function Bridge.start()
 			if not model.Parent or not bridge:Step(deltaTime) then
 				finish(model)
 			end
+		end
+		for _, history in histories do
+			Bridge.remember(history, deltaTime)
 		end
 	end)
 end
