@@ -16,7 +16,8 @@ Seconds from the start of the swing.
 - Hits 1 to 3 stun for 0.8 s and do 2 damage. Hit 4 ragdolls for 2 s and does 4.
 - Ulquiorra's gaps between hits are 0.384, 0.416 and 0.483 s. They widen toward hit 4, so the string has a rhythm. The Strongest Battlegrounds uses 0.384, 0.467 and 0.522.
 - Ulquiorra's hits 1 and 3 land at 0.3 s. The usual limit is 0.28, but that is when the sword arrives.
-- `Blend` in a move file is how long the last clip fades into it. Ulquiorra uses 0.14, 0.065 and 0.14 s for hits 2 to 4. Do not raise hit 3's: from about 0.075 s the two arm poses are opposite each other and the sword flips in one frame.
+- `Blend` in a move file is how long the last clip fades into it. Ulquiorra uses 0.14 s for hits 2 and 4.
+- `Bridge` replaces the fade when two poses are too far apart to mix. Ulquiorra uses 0.15 s going into hit 3, where a fade of 0.075 s or more flips the sword. The clip starts at once, and the leftover difference from the old pose eases out. The left arm is worked out from the sword arm so both hands stay together. The code is `src/client/View/Bridge.luau`; it only changes how the character looks on each screen.
 - The combo resets after 1.3 s. That is ours: Grand Line uses 1.1 and the other games 1.25 to 1.35.
 - Missing hit 4 locks you for 0.7 s. A miss with the uptilt or the downslam locks you for 0.65 s.
 - A blocked hit 1, 2 or 3 costs 0.18 s, and a blocked hit 4 costs 0.55 s.

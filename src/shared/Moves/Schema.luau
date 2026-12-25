@@ -52,6 +52,7 @@ local MOVE = {
 	CanFeint = "boolean?",
 	Animation = "string?",
 	Blend = "number?",
+	Bridge = "number?",
 	Whoosh = { Optional = { Sound = "string", Lead = "number" } },
 	Hits = { List = HIT },
 }

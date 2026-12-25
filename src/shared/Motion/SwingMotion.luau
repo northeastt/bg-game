@@ -21,6 +21,13 @@ local function follow(character, claim, strikes)
 	end
 end
 
+local function fadeOf(move, elapsed: number): number
+	if move.Bridge then
+		return 0
+	end
+	return math.max((move.Blend or View.Fade) - elapsed, View.MinFade)
+end
+
 function SwingMotion.attach(character, combatant, now: () -> number)
 	local attacker = combatant.Attacker
 	local cleanup = character.Cleanup
@@ -29,7 +36,7 @@ function SwingMotion.attach(character, combatant, now: () -> number)
 	cleanup:Add(attacker.Started:Connect(function(swing)
 		local clip = swing.Move.Animation
 		local elapsed = now() - swing.StartedAt
-		local fade = math.max((swing.Move.Blend or View.Fade) - elapsed, View.MinFade)
+		local fade = fadeOf(swing.Move, elapsed)
 		if lastClip and lastClip ~= clip then
 			character.Clips:Stop(lastClip, fade)
 		end
