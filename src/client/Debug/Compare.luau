@@ -11,10 +11,9 @@ local ACTION = Enum.AnimationPriority.Action
 
 local HOLD = "WeaponHold"
 local HANDLE = "Handle"
-local HOLD_C0 = CFrame.new(0, -0.950055838, 0.0205616951, -1, 0, 0, 0, 0, -1, 0, -1, 0)
-local HOLD_C1 = CFrame.new(0, 0, -0.0185792446)
+local HOLD_C0 = CFrame.new(0.00293731689, -1.02682793, -0.0126781464, 0, 0, 1, -1, 0, 0, 0, -1, 0)
 local HANDLE_C0 = CFrame.new(0, -1, 0)
-local BLADE = CFrame.new(0, 0, 0, -1, 0, 0, 0, 0, -1, 0, -1, 0)
+local BLADE = CFrame.new(0, 0, 0, 0, -1, 0, 0, 0, -1, 1, 0, 0)
 
 local TEXT = { [true] = "Blade Master M1s  [X]", [false] = "Your M1s  [X]" }
 
@@ -37,7 +36,7 @@ local function fitToSword(sequence: KeyframeSequence): KeyframeSequence
 	for _, pose in copy:GetDescendants() do
 		if pose:IsA("Pose") and pose.Name == HOLD then
 			pose.Name = HANDLE
-			pose.CFrame = HANDLE_C0:Inverse() * HOLD_C0 * pose.CFrame * HOLD_C1:Inverse() * BLADE
+			pose.CFrame = HANDLE_C0:Inverse() * HOLD_C0 * pose.CFrame * BLADE
 		end
 	end
 	return copy
