@@ -18,6 +18,7 @@ local MAX_TURN = 14
 local MAX_SHIFT = 14
 local PRIORITY = Enum.AnimationPriority.Action2
 local LEAD, FOLLOW = "Right Shoulder", "Left Shoulder"
+local HIPS = { ["Right Hip"] = true, ["Left Hip"] = true }
 
 local running = {}
 local histories = {}
@@ -72,7 +73,7 @@ end
 local function motorsOf(model: Model): { Motor6D }
 	local motors = {}
 	for _, item in model:GetDescendants() do
-		if item:IsA("Motor6D") and item.Part0 and item.Part1 then
+		if item:IsA("Motor6D") and item.Part0 and item.Part1 and not HIPS[item.Name] then
 			table.insert(motors, item)
 		end
 	end
