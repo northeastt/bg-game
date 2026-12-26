@@ -7,11 +7,10 @@ local Brains = {}
 local DASHES = { "Right", "Left" }
 
 local function watch(npc)
-	local target, distance = npc:Nearest(Config.SightRange)
+	local target = npc:Nearest(Config.SightRange)
 	if target then
 		npc:Face(target.Root.Position)
 	end
-	return target, distance
 end
 
 function Brains.Idle() end
@@ -25,11 +24,10 @@ function Brains.Block(npc)
 end
 
 function Brains.Attack(npc)
-	local target, distance = watch(npc)
-	local isInReach = target ~= nil and distance <= Config.ReachRange
-	if isInReach ~= npc.Memory.IsAttacking then
-		npc.Memory.IsAttacking = isInReach
-		npc.Combatant:Attack(isInReach)
+	watch(npc)
+	if not npc.Memory.IsAttacking then
+		npc.Memory.IsAttacking = true
+		npc.Combatant:Attack(true)
 	end
 end
 

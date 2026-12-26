@@ -9,7 +9,7 @@ local function findTemplate(name: string): Model?
 end
 
 function Weapons.attach(character: Model, kit)
-	local spec = kit.Weapon
+	local spec = not character:GetAttribute("Unarmed") and kit.Weapon
 	local limb = spec and character:FindFirstChild(spec.Limb) :: BasePart?
 	if not limb or character:FindFirstChild(spec.Model) then
 		return

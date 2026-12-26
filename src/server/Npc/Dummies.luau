@@ -11,12 +11,12 @@ local Npc = require(script.Parent.Npc)
 local Dummies = {}
 Dummies.__index = Dummies
 
-local function brainOf(template: Model)
+local function brainOf(template: Model): string
 	local name = template:GetAttribute("Brain") or Config.DefaultBrain
 	if not Brains[name] then
 		warn(`{template.Name} has an unknown Brain: {name}`)
 	end
-	return Brains[name] or Brains[Config.DefaultBrain]
+	return if Brains[name] then name else Config.DefaultBrain
 end
 
 local function kitOf(template: Model): string
@@ -51,12 +51,14 @@ function Dummies.new(arena)
 end
 
 function Dummies:Spawn(template: Model)
+	local brain = brainOf(template)
 	local model = build(template)
+	model:SetAttribute("Unarmed", not Config.ArmedBrains[brain])
 	model.Parent = self.folder
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	root:SetNetworkOwner(nil)
 
-	local npc = Npc.new(self.arena, model, kitOf(template), brainOf(template))
+	local npc = Npc.new(self.arena, model, kitOf(template), Brains[brain])
 	self.active[npc] = true
 	npc.Entry.Humanoid.Died:Once(function()
 		self.active[npc] = nil
