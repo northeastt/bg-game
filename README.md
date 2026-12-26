@@ -94,7 +94,7 @@ return {
 | Show hit boxes (Studio only) | [ | |
 | Print the combat report (Studio only) | ] | |
 
-Hold jump on the fourth M1 for an uptilt. Do the fourth M1 in the air for a downslam. Dash sideways or back while ragdolled to evade.
+Hold jump on the fourth M1 for an uptilt. Do the fourth M1 in the air for a downslam, which goes through block. Dash sideways or back while ragdolled to evade.
 
 The combat report shows extra waits before swings, time between swings, server reply times, refused actions and hits the server changed. Print it after something feels off.
 

@@ -256,6 +256,28 @@ return function(Framework)
 	end
 
 	for _, ping in PINGS do
+		local name = `downslam on a block at {ping * 1000} ms`
+		local arena, a, b = duel({ PingA = ping, PingB = 0.1 })
+		local ground = a.Position
+		a.Think = function(player)
+			local swings = #player.Swings
+			player.Position = ground + Vector3.yAxis * (if swings >= 3 then 5 else 0)
+			if swings >= 4 then
+				player.Combatant:Attack(false)
+			end
+		end
+		b.Combatant:Block(true)
+		arena:Run(0.6)
+		a.Combatant:Attack(true)
+		arena:Run(3)
+		check(`{name}: nothing refused`, refusals(a), "")
+		check(`{name}: only the downslam lands`, outcomes(arena, a.Id), "Blocked Blocked Blocked Hit")
+		check(`{name}: it does damage`, b.Health < 1000, true)
+		b.Combatant:Block(false)
+		agree(name, arena, { a, b })
+	end
+
+	for _, ping in PINGS do
 		local name = `movestack at {ping * 1000} ms`
 		local arena, a, b = duel({ PingA = ping, PingB = 0.05 })
 		a.Combatant:Attack(true)

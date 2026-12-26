@@ -211,6 +211,7 @@ return function(Framework)
 		return { Position = Vector3.zero, Look = look, IsBlocking = true }
 	end
 	check("block in front", Verdict.of(plain, Vector3.new(0, 0, -5), blocker(ahead)), "Blocked")
+	check("downslam goes through block", Verdict.of(kit.Downslam.Hits[1], Vector3.new(0, 5, -5), blocker(ahead)), "Hit")
 	check("block from behind fails", Verdict.of(plain, Vector3.new(0, 0, 5), blocker(ahead)), "Hit")
 	check("immune dodges", Verdict.of(plain, Vector3.zero, { Position = Vector3.zero, Look = ahead, IsImmune = true }), "Dodged")
 	check("ragdolled is not hit", Verdict.of(plain, Vector3.zero, { Position = Vector3.zero, Look = ahead, IsRagdolled = true }), "Down")

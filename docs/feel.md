@@ -47,6 +47,7 @@ Seconds from the start of the swing.
 | | Value | Source |
 |---|---|---|
 | Blocks hits from | The front 180° | GL |
+| Goes through block | The downslam | Ours |
 | Wait before blocking again | 0.15 s | GL |
 | Walk speed while blocking | 4 | GL |
 | Immune after a ragdoll | 0.7 s | GL |
