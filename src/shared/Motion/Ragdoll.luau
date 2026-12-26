@@ -4,11 +4,12 @@ local Ragdoll = {}
 
 local GROUP = "Ragdoll"
 local FIGHTER_GROUP = "Fighter"
+local LIMP_GROUP = "Limp"
 local RIG_NAME = "RagdollRig"
 local COLLIDER_SCALE = 0.85
+local COLLIDER_PHYSICS = PhysicalProperties.new(1, 0.3, 0, 1, 100)
 local ONE_PIECE = "Body"
 local ONE_PIECE_SCALE = 0.95
-local ONE_PIECE_PHYSICS = PhysicalProperties.new(1, 0.6, 0, 1, 100)
 local TIP_SPEED = 3
 local LIMB_JOINTS = { "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
 
@@ -43,6 +44,7 @@ local function addCollider(limb: BasePart, rig: Folder): Part
 	collider.CanTouch = false
 	collider.CanQuery = false
 	collider.CollisionGroup = GROUP
+	collider.CustomPhysicalProperties = COLLIDER_PHYSICS
 
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = limb
@@ -61,7 +63,6 @@ local function addCapsule(body: BasePart, rig: Folder)
 		collider.Shape = shape
 		collider.Size = shapeSize
 		collider.CFrame = body.CFrame * offset
-		collider.CustomPhysicalProperties = ONE_PIECE_PHYSICS
 	end
 	add(Enum.PartType.Cylinder, Vector3.new(length, width, width), CFrame.Angles(0, 0, math.pi / 2))
 	add(Enum.PartType.Ball, Vector3.one * width, CFrame.new(0, length / 2, 0))
@@ -84,6 +85,14 @@ local function addLimbs(torso: BasePart, rig: Folder)
 	end
 end
 
+local function setGroup(character: Model, group: string)
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") and part.CollisionGroup ~= GROUP then
+			part.CollisionGroup = group
+		end
+	end
+end
+
 local function tip(character: Model)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
@@ -92,13 +101,16 @@ local function tip(character: Model)
 end
 
 function Ragdoll.RegisterGroups()
-	for _, group in { GROUP, FIGHTER_GROUP } do
+	for _, group in { GROUP, FIGHTER_GROUP, LIMP_GROUP } do
 		if not PhysicsService:IsCollisionGroupRegistered(group) then
 			PhysicsService:RegisterCollisionGroup(group)
 		end
 	end
 	PhysicsService:CollisionGroupSetCollidable(GROUP, FIGHTER_GROUP, false)
 	PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, true)
+	for _, group in PhysicsService:GetRegisteredCollisionGroups() do
+		PhysicsService:CollisionGroupSetCollidable(LIMP_GROUP, group.name, false)
+	end
 end
 
 function Ragdoll.Build(character: Model)
@@ -107,12 +119,7 @@ function Ragdoll.Build(character: Model)
 		return
 	end
 
-	for _, part in character:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.CollisionGroup = FIGHTER_GROUP
-		end
-	end
-
+	setGroup(character, FIGHTER_GROUP)
 	local rig = Instance.new("Folder")
 	rig.Name = RIG_NAME
 	local body = onePieceOf(character)
@@ -142,6 +149,7 @@ function Ragdoll.SetJoints(character: Model, isLimp: boolean)
 		tip(character)
 	end
 	rig:SetAttribute("Limp", isLimp)
+	setGroup(character, if isLimp then LIMP_GROUP else FIGHTER_GROUP)
 	for _, item in rig:GetChildren() do
 		if item:IsA("BallSocketConstraint") then
 			local motor = torso:FindFirstChild(item.Name)
