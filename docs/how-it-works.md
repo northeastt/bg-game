@@ -14,13 +14,13 @@
 1. **Click.** `Controls` tells the `Combatant`, and the `Attacker` checks the gate. The swing starts on the same frame. The server gets an `Act` with the start time.
 2. **Contact.** At the move's `At` time, the attacker's client checks the hit box against where it sees everyone. It shows the hit effect, sound, shake and flinch right away, and sends a `Claim`.
 3. **Judging.** The server's `Judge` checks the claim. It waits up to 0.15 s if the target's own messages are still on their way, so a block that was raised in time counts.
-4. **Result.** The attacker gets `Landed`. If the server disagrees with what was shown, the flinch is undone. The victim gets `Struck`, and its own client plays the reaction, the knockback and the ragdoll. Everyone else gets `Show`.
+4. **Result.** The attacker gets `Landed`. If the server disagrees with what was shown, the flinch is undone. The victim gets `Struck`, and its own client plays the reaction, the knockback and the ragdoll. Everyone else gets `Show`. A hit player's joints go loose on other screens one ping later (0.2 s at most), so the body goes limp as it launches instead of sagging first. The `Ragdolled` state still starts at once.
 
 | Shown right away | Waits for the server |
 |---|---|
 | Swing, dash, block pose | Damage |
 | Hit effect, sound, shake, damage number | Knockback |
-| The victim's flinch | Stun and ragdoll |
+| The victim's flinch, on hit 4 too | Stun and ragdoll |
 
 ## Lag
 

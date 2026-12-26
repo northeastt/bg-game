@@ -163,6 +163,14 @@ function Ragdoll.SetJoints(character: Model, isLimp: boolean)
 	end
 end
 
+function Ragdoll.SetOwner(character: Model, owner: Player?)
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") and part:CanSetNetworkOwnership() then
+			part:SetNetworkOwner(owner)
+		end
+	end
+end
+
 function Ragdoll.SetBody(humanoid: Humanoid, isLimp: boolean)
 	humanoid.PlatformStand = isLimp
 	if isLimp then

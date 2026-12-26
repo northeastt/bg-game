@@ -69,13 +69,20 @@ local function followRagdoll(character)
 end
 
 function HitMotion.attach(character, combatant)
+	local flinch = nil
 	followRagdoll(character)
+	character.Cleanup:Add(character.Status.Removed:Connect(function(name)
+		if name == "Ragdolled" and flinch then
+			character.Clips:Stop(flinch, View.React.StopFade)
+		end
+	end))
 	character.Cleanup:Add(combatant.Struck:Connect(function(hit, message)
 		if message.Outcome == "Blocked" then
 			character.Clips:Play(BLOCK_REACTIONS[math.random(#BLOCK_REACTIONS)], View.BlockReact)
 			return
 		end
 		if hit.Reaction then
+			flinch = hit.Reaction
 			character.Clips:Play(hit.Reaction, View.React)
 		end
 		HitMotion.push(character, hit.Push, message.Direction)

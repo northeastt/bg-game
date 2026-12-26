@@ -14,6 +14,7 @@ local Roster = {}
 Roster.__index = Roster
 
 local TAG = "Fighter"
+local MAX_LIMP_WAIT = 0.2
 local PUBLIC = { Blocking = true, Ragdolled = true, Immune = true }
 
 function Roster.new(now: () -> number)
@@ -57,6 +58,26 @@ function Roster:Add(model: Model, kitName: string, receive: (kind: string, messa
 	return entry
 end
 
+function Roster:SetLimp(entry, isLimp: boolean)
+	local change = (entry.limpChange or 0) + 1
+	entry.limpChange = change
+	local function set()
+		if entry.limpChange == change then
+			Ragdoll.SetJoints(entry.Model, isLimp)
+			if isLimp then
+				Ragdoll.SetOwner(entry.Model, entry.Player)
+			end
+		end
+	end
+
+	local wait = if isLimp and entry.Player then math.min(entry.Player:GetNetworkPing(), MAX_LIMP_WAIT) else 0
+	if wait > 0 then
+		task.delay(wait, set)
+	else
+		set()
+	end
+end
+
 function Roster:Publish(entry)
 	local model = entry.Model
 	model:SetAttribute("Kit", entry.Fighter.Kit.Name)
@@ -68,7 +89,7 @@ function Roster:Publish(entry)
 			model:SetAttribute(name, isActive or nil)
 		end
 		if name == "Ragdolled" then
-			Ragdoll.SetJoints(model, isActive)
+			self:SetLimp(entry, isActive)
 		end
 	end
 	entry.cleanup:Add(entry.Fighter.Status.Added:Connect(function(name)
@@ -84,6 +105,7 @@ function Roster:Remove(entry)
 		return
 	end
 	self.Entries[entry.Id] = nil
+	entry.limpChange = (entry.limpChange or 0) + 1
 	entry.cleanup:Run()
 	entry.Model:RemoveTag(TAG)
 	self.Left:Fire(entry)
