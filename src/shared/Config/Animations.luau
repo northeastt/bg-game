@@ -10,7 +10,7 @@ return table.freeze({
 	Ulquiorra = table.freeze({
 		Basic1 = 140309768724500,
 		Basic2 = 76596043690379,
-		Basic3 = 96248424700671,
+		Basic3 = 101903633746248,
 		Basic4 = 96761377374523,
 		Uptilt = 140184301361954,
 		Downslam = 104166388713387,

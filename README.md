@@ -79,7 +79,7 @@ return {
 
 **Try another character.** Set the `Kit` attribute on the player to the character's folder name and respawn. Ulquiorra is the only one so far.
 
-**Change the dummies.** Every R6 model in `Workspace.Dummies` becomes a dummy where it stands. Set its `Brain` attribute to `Idle`, `Block`, `Attack` or `Dash`. Without one it stands still. `Attack` loops M1s all the time, and is the only one that holds a sword; `ArmedBrains` in `Config/Dummies.luau` decides that. A `Kit` attribute picks its character. It respawns 3 s after dying.
+**Change the dummies.** Every R6 model in `Workspace.Dummies` becomes a dummy where it stands. Set its `Brain` attribute to `Idle`, `Block`, `Attack` or `Dash`. Without one it stands still. `Attack` loops M1s all the time. Only `Attack` and `Block` hold a sword; `ArmedBrains` in `Config/Dummies.luau` decides that. A `Kit` attribute picks its character. It respawns 3 s after dying.
 
 ## Keys
 

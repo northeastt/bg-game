@@ -10,14 +10,14 @@ Seconds from the start of the swing.
 |---|---|---|---|---|---|
 | Shared: contact | 0.233 | 0.2 | 0.278 | 0.356 | GL |
 | Shared: next swing | 0.36 | 0.34 | 0.39 | | GL |
-| Ulquiorra: contact | 0.317 | 0.283 | 0.333 | 0.3 | His clips, retimed |
-| Ulquiorra: next swing | 0.467 | 0.517 | 0.517 | | Reference video's rhythm, about 7% slower |
+| Ulquiorra: contact | 0.317 | 0.283 | 0.283 | 0.3 | His clips, retimed |
+| Ulquiorra: next swing | 0.467 | 0.517 | 0.467 | | Reference video's rhythm, about 7% slower, with a quicker hit 3 |
 
 - Hits 1 to 3 stun for 0.8 s and do 2 damage. Hit 4 ragdolls for 2 s and does 4.
-- Ulquiorra's gaps between hits are 0.433, 0.567 and 0.483 s. The first is the quickest.
-- Ulquiorra's hits land at 0.28 to 0.33 s. The usual limit is 0.28, but that is when the sword arrives. He asked for slower, smoother M1s, and 15% slower was too slow.
+- Ulquiorra's gaps between hits are 0.433, 0.517 and 0.483 s. The first is the quickest.
+- Ulquiorra's hits land at 0.28 to 0.32 s. The usual limit is 0.28, but that is when the sword arrives. He asked for slower, smoother M1s, and 15% slower was too slow.
 - All four clips are retimed copies of his originals with the same poses. Each wind-up starts from still and builds up, the slash is spread over about 10 frames, and the follow-through keeps slowing down until the next swing instead of stopping. The originals are 118195595219296, 128338005066493, 105500576847683 and 94794537919629.
-- `Blend` in a move file is how long the last clip fades into it. `Bridge` replaces that fade: the clip starts at once, and the leftover difference from the old pose eases out. It also keeps the speed the body and sword already had, so nothing stops for a frame when the next swing starts. The left arm is worked out from the sword arm so both hands stay together. Ulquiorra blends into hit 1 over 0.13 s, and bridges into hits 2 to 4 over 0.22, 0.24 and 0.24 s. A plain fade into hit 3 flips the sword from 0.075 s, and fades into 2 and 4 jump when a frame is late. The code is `src/client/View/Bridge.luau`; it only changes how the character looks on each screen.
+- `Blend` in a move file is how long the last clip fades into it. `Bridge` replaces that fade: the clip starts at once, and the leftover difference from the old pose eases out. It also keeps the speed the body and sword already had, so nothing stops for a frame when the next swing starts. The left arm is worked out from the sword arm so both hands stay together. Ulquiorra blends into hit 1 over 0.13 s, and bridges into hits 2 to 4 over 0.22, 0.2 and 0.24 s. A plain fade into hit 3 flips the sword from 0.075 s, and fades into 2 and 4 jump when a frame is late. The code is `src/client/View/Bridge.luau`; it only changes how the character looks on each screen.
 - The M1 clips have no leg keys, so the walk or run keeps playing on the legs during a swing. The legs still turn with the torso. New M1 clips need their leg keys removed too, and `Bridge` leaves the hips alone.
 - Ulquiorra's uptilt lands at 0.383 s, when his blade arrives; the shared one is 0.3. His downslam lands at 0.25 s, the shared time. Both bridge out of hit 3, over 0.2 and 0.15 s. The uptilt's wind-up is eased; the strike is his timing.
 - Block and the block reacts have no leg keys, so walking shows. The uptilt, downslam and hit react 3 keep his leg poses.
