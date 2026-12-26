@@ -13,7 +13,7 @@ local HOLD_TIME = 0.45
 local FLOAT_TIME = 1.65
 local LIFETIME = BURST_TIME + IMPACT_HOLD_TIME + FLOAT_TIME + 0.35
 
-local FONT = Font.new("rbxasset://fonts/families/RomanAntique.json", Enum.FontWeight.Bold)
+local FONT = Font.new("rbxasset://fonts/families/Bangers.json", Enum.FontWeight.Bold)
 local TEXT_COLOR = Color3.fromRGB(255, 54, 54)
 local STROKE_COLOR = Color3.fromRGB(7, 0, 0)
 local GRADIENT = ColorSequence.new({
