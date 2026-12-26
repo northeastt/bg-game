@@ -235,7 +235,7 @@ return function(Framework)
 			gap = if step == 1 then nextGap else gap
 			stringTime += nextGap
 		end
-		within(`{name} first click to hit 4`, stringTime, 1.35, 1.8)
+		within(`{name} first click to hit 4`, stringTime, 1.35, 1.95)
 		for step, move in other.Attack do
 			within(`{name} hit {step} whoosh before contact`, move.Whoosh.Lead, 0.04, 0.09)
 		end
