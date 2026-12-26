@@ -1,10 +1,9 @@
 return {
-	Length = 0.6,
-	Bridge = 0.24,
-	Opens = { Attack = 0.55, Skill = 0.55, Block = 0.367, BackDash = 0.367, FrontDash = 0.367, Jump = 0.567 },
-	Endlag = { Blocked = 0.314 },
+	Bridge = 0.22,
+	Opens = { Attack = 0.517, Skill = 0.517, Block = 0.35, BackDash = 0.35, FrontDash = 0.35, Jump = 0.533 },
+	Endlag = { Blocked = 0.297 },
 	Whoosh = { Lead = 0.067 },
 	Hits = {
-		{ At = 0.3 },
+		{ At = 0.283 },
 	},
 }

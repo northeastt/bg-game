@@ -10,18 +10,18 @@ Seconds from the start of the swing.
 |---|---|---|---|---|---|
 | Shared: contact | 0.233 | 0.2 | 0.278 | 0.356 | GL |
 | Shared: next swing | 0.36 | 0.34 | 0.39 | | GL |
-| Ulquiorra: contact | 0.333 | 0.3 | 0.35 | 0.317 | His clips, retimed |
-| Ulquiorra: next swing | 0.5 | 0.55 | 0.55 | | Reference video's rhythm, about 15% slower |
+| Ulquiorra: contact | 0.317 | 0.283 | 0.333 | 0.3 | His clips, retimed |
+| Ulquiorra: next swing | 0.467 | 0.517 | 0.517 | | Reference video's rhythm, about 7% slower |
 
 - Hits 1 to 3 stun for 0.8 s and do 2 damage. Hit 4 ragdolls for 2 s and does 4.
-- Ulquiorra's gaps between hits are 0.467, 0.6 and 0.517 s. The first is the quickest.
-- Ulquiorra's hits land at 0.3 to 0.35 s. The usual limit is 0.28, but that is when the sword arrives. He asked for slower, smoother M1s; most of the added time is after the hit.
-- All four clips are retimed copies of his originals with the same poses. Each wind-up starts from still and builds up, the slash is spread over about 11 frames, and the follow-through keeps slowing down until the next swing instead of stopping. The originals are 118195595219296, 128338005066493, 105500576847683 and 94794537919629.
-- `Blend` in a move file is how long the last clip fades into it. `Bridge` replaces that fade: the clip starts at once, and the leftover difference from the old pose eases out. It also keeps the speed the body and sword already had, so nothing stops for a frame when the next swing starts. The left arm is worked out from the sword arm so both hands stay together. Ulquiorra blends into hit 1 over 0.14 s, and bridges into hits 2 to 4 over 0.24, 0.26 and 0.26 s. A plain fade into hit 3 flips the sword from 0.075 s, and fades into 2 and 4 jump when a frame is late. The code is `src/client/View/Bridge.luau`; it only changes how the character looks on each screen.
+- Ulquiorra's gaps between hits are 0.433, 0.567 and 0.483 s. The first is the quickest.
+- Ulquiorra's hits land at 0.28 to 0.33 s. The usual limit is 0.28, but that is when the sword arrives. He asked for slower, smoother M1s, and 15% slower was too slow.
+- All four clips are retimed copies of his originals with the same poses. Each wind-up starts from still and builds up, the slash is spread over about 10 frames, and the follow-through keeps slowing down until the next swing instead of stopping. The originals are 118195595219296, 128338005066493, 105500576847683 and 94794537919629.
+- `Blend` in a move file is how long the last clip fades into it. `Bridge` replaces that fade: the clip starts at once, and the leftover difference from the old pose eases out. It also keeps the speed the body and sword already had, so nothing stops for a frame when the next swing starts. The left arm is worked out from the sword arm so both hands stay together. Ulquiorra blends into hit 1 over 0.13 s, and bridges into hits 2 to 4 over 0.22, 0.24 and 0.24 s. A plain fade into hit 3 flips the sword from 0.075 s, and fades into 2 and 4 jump when a frame is late. The code is `src/client/View/Bridge.luau`; it only changes how the character looks on each screen.
 - The M1 clips have no leg keys, so the walk or run keeps playing on the legs during a swing. The legs still turn with the torso. New M1 clips need their leg keys removed too, and `Bridge` leaves the hips alone.
 - The combo resets after 1.3 s. That is ours: Grand Line uses 1.1 and the other games 1.25 to 1.35.
 - Missing hit 4 locks you for 0.7 s. A miss with the uptilt or the downslam locks you for 0.65 s.
-- A blocked hit 1, 2 or 3 delays the next swing by 0.04 to 0.07 s past the beat. The shared endlag is 0.18 s; Ulquiorra's is 0.23, 0.314 and 0.24 s to match his beats. A blocked hit 4 costs 0.55 s.
+- A blocked hit 1, 2 or 3 delays the next swing by 0.04 to 0.07 s past the beat. The shared endlag is 0.18 s; Ulquiorra's is 0.213, 0.297 and 0.223 s to match his beats. A blocked hit 4 costs 0.55 s.
 - M1s and dashes pressed up to 0.22 s early still come out.
 
 ## Dashes
