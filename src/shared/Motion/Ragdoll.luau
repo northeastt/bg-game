@@ -6,6 +6,10 @@ local GROUP = "Ragdoll"
 local FIGHTER_GROUP = "Fighter"
 local RIG_NAME = "RagdollRig"
 local COLLIDER_SCALE = 0.85
+local ONE_PIECE = "Body"
+local ONE_PIECE_SCALE = 0.95
+local ONE_PIECE_PHYSICS = PhysicalProperties.new(1, 0.6, 0, 1, 100)
+local TIP_SPEED = 3
 local LIMB_JOINTS = { "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
 
 local function addAttachment(name: string, frame: CFrame, part: BasePart): Attachment
@@ -28,7 +32,7 @@ local function addSocket(motor: Motor6D, rig: Folder)
 	socket.Parent = rig
 end
 
-local function addCollider(limb: BasePart, rig: Folder)
+local function addCollider(limb: BasePart, rig: Folder): Part
 	local collider = Instance.new("Part")
 	collider.Name = limb.Name
 	collider.Size = limb.Size * COLLIDER_SCALE
@@ -45,6 +49,46 @@ local function addCollider(limb: BasePart, rig: Folder)
 	weld.Part1 = collider
 	weld.Parent = collider
 	collider.Parent = rig
+	return collider
+end
+
+local function addCapsule(body: BasePart, rig: Folder)
+	local size = body.Size * ONE_PIECE_SCALE
+	local width = math.min(size.X, size.Z)
+	local length = math.max(size.Y - width, 0.1)
+	local function add(shape: Enum.PartType, shapeSize: Vector3, offset: CFrame)
+		local collider = addCollider(body, rig)
+		collider.Shape = shape
+		collider.Size = shapeSize
+		collider.CFrame = body.CFrame * offset
+		collider.CustomPhysicalProperties = ONE_PIECE_PHYSICS
+	end
+	add(Enum.PartType.Cylinder, Vector3.new(length, width, width), CFrame.Angles(0, 0, math.pi / 2))
+	add(Enum.PartType.Ball, Vector3.one * width, CFrame.new(0, length / 2, 0))
+	add(Enum.PartType.Ball, Vector3.one * width, CFrame.new(0, -length / 2, 0))
+end
+
+local function onePieceOf(character: Model): BasePart?
+	local body = character:FindFirstChild(ONE_PIECE)
+	return if body and body:IsA("BasePart") then body else nil
+end
+
+local function addLimbs(torso: BasePart, rig: Folder)
+	addCollider(torso, rig)
+	for _, name in LIMB_JOINTS do
+		local motor = torso:FindFirstChild(name)
+		if motor and motor:IsA("Motor6D") then
+			addSocket(motor, rig)
+			addCollider(motor.Part1 :: BasePart, rig)
+		end
+	end
+end
+
+local function tip(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
+		root.AssemblyAngularVelocity += root.CFrame.RightVector * TIP_SPEED
+	end
 end
 
 function Ragdoll.RegisterGroups()
@@ -71,14 +115,13 @@ function Ragdoll.Build(character: Model)
 
 	local rig = Instance.new("Folder")
 	rig.Name = RIG_NAME
-	addCollider(torso, rig)
-	for _, name in LIMB_JOINTS do
-		local motor = torso:FindFirstChild(name)
-		if motor and motor:IsA("Motor6D") then
-			addSocket(motor, rig)
-			addCollider(motor.Part1 :: BasePart, rig)
-		end
+	local body = onePieceOf(character)
+	if body then
+		addCapsule(body, rig)
+	else
+		addLimbs(torso, rig)
 	end
+	rig:SetAttribute("Limp", false)
 	rig.Parent = character
 
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -95,14 +138,16 @@ function Ragdoll.SetJoints(character: Model, isLimp: boolean)
 		return
 	end
 
-	for _, name in LIMB_JOINTS do
-		local motor = torso:FindFirstChild(name)
-		if motor and motor:IsA("Motor6D") then
-			motor.Enabled = not isLimp
-		end
+	if isLimp and not rig:GetAttribute("Limp") and onePieceOf(character) then
+		tip(character)
 	end
+	rig:SetAttribute("Limp", isLimp)
 	for _, item in rig:GetChildren() do
 		if item:IsA("BallSocketConstraint") then
+			local motor = torso:FindFirstChild(item.Name)
+			if motor and motor:IsA("Motor6D") then
+				motor.Enabled = not isLimp
+			end
 			item.Enabled = isLimp
 		elseif item:IsA("BasePart") then
 			item.CanCollide = isLimp
