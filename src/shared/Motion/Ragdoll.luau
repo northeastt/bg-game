@@ -1,5 +1,7 @@
 local PhysicsService = game:GetService("PhysicsService")
 
+local LimpPose = require(script.Parent.LimpPose)
+
 local Ragdoll = {}
 
 local GROUP = "Ragdoll"
@@ -138,13 +140,21 @@ function Ragdoll.Build(character: Model)
 	end
 end
 
-function Ragdoll.SetJoints(character: Model, isLimp: boolean)
+function Ragdoll.SetJoints(character: Model, isLimp: boolean, ownsBody: boolean?)
+	local root = character:FindFirstChild("HumanoidRootPart")
 	local torso = character:FindFirstChild("Torso")
 	local rig = character:FindFirstChild(RIG_NAME)
-	if not torso or not rig then
+	if not root or not torso or not rig then
 		return
 	end
 
+	if ownsBody then
+		if isLimp then
+			LimpPose.Start(root, torso, rig)
+		else
+			LimpPose.Stop(root, torso, rig)
+		end
+	end
 	if isLimp and not rig:GetAttribute("Limp") and onePieceOf(character) then
 		tip(character)
 	end

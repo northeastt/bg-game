@@ -3,19 +3,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Framework = ReplicatedStorage.Framework
 local Body = require(Framework.Motion.Body)
 local Combatant = require(Framework.Combat.Combatant)
+local Config = require(Framework.Config.Dummies)
 local Fighter = require(Framework.Combat.Fighter)
-local HitBox = require(Framework.Rules.HitBox)
 local MoveRules = require(Framework.Rules.MoveRules)
-local Mover = require(Framework.Motion.Mover)
 
 local Npc = {}
 Npc.__index = Npc
 
 function Npc.new(arena, model: Model, kitName: string, brain: (npc: any) -> ())
 	local self = setmetatable({
-		Memory = {},
 		arena = arena,
-		brain = brain,
+		busyAt = arena.Now(),
 		inbox = {},
 		outbox = {},
 	}, Npc)
@@ -35,12 +33,22 @@ function Npc.new(arena, model: Model, kitName: string, brain: (npc: any) -> ())
 				return { Position = frame.Position, Look = frame.LookVector, Height = 0, IsJumpHeld = false }
 			end,
 			Others = function()
-				return arena.Roster:Seen(self.Entry.Id)
+				return self:Players()
 			end,
 		},
 	})
 	self.Body = Body.new(model, self.Combatant, { Now = arena.Now })
+	self.home = self.Entry.Root.CFrame
+	self.Combatant.Struck:Connect(function()
+		self.busyAt = arena.Now()
+	end)
+	self.Combatant.Attacker.Contact:Connect(function(_, strikes)
+		if #strikes > 0 then
+			self.busyAt = arena.Now()
+		end
+	end)
 	self.Body.Clips:Play("Idle", { Priority = Enum.AnimationPriority.Idle, Looped = true })
+	brain(self)
 	return self
 end
 
@@ -51,7 +59,7 @@ function Npc:Step()
 		self.Combatant:Receive(item[1], item[2])
 	end
 	self.Combatant:Step()
-	self.brain(self)
+	self:StayHome()
 
 	local status = self.Body.Status
 	self.Entry.Humanoid.WalkSpeed = MoveRules.walkSpeed(false, 1, status)
@@ -64,30 +72,34 @@ function Npc:Step()
 	end
 end
 
-function Npc:Now(): number
-	return self.arena.Now()
-end
-
-function Npc:Nearest(range: number)
-	local position = self.Entry.Root.Position
-	local nearest, nearestDistance = nil, range
-	for id, other in self.arena.Roster.Entries do
-		local distance = (other.Root.Position - position).Magnitude
-		if id ~= self.Entry.Id and other.Player and distance <= nearestDistance then
-			nearest, nearestDistance = other, distance
+function Npc:Players()
+	local players = {}
+	for _, other in self.arena.Roster:Seen(self.Entry.Id) do
+		if self.arena.Roster.Entries[other.Id].Player then
+			table.insert(players, other)
 		end
 	end
-	return nearest, nearestDistance
+	return players
 end
 
-function Npc:Face(position: Vector3)
-	local root = self.Entry.Root
-	if self.Body.Status:Has("Stunned", "Ragdolled", "NoTurn") or Mover.Get(root) then
+function Npc:StayHome()
+	local now = self.arena.Now()
+	if self.Body.Status:Has("Stunned", "Ragdolled") then
+		self.busyAt = now
+	end
+	if now - self.busyAt < Config.ReturnTime then
 		return
 	end
-	local toTarget = (position - root.Position) * Vector3.new(1, 0, 1)
-	if toTarget.Magnitude > 1 then
-		root.CFrame = CFrame.lookAlong(root.Position, HitBox.flat(toTarget))
+
+	local root = self.Entry.Root
+	local offset = root.Position - self.home.Position
+	local turn = root.CFrame.LookVector:Angle(self.home.LookVector)
+	if (offset * Vector3.new(1, 0, 1)).Magnitude > Config.ReturnDistance or turn > Config.ReturnAngle then
+		root.CFrame = self.home
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.AssemblyAngularVelocity = Vector3.zero
+	else
+		self.home += Vector3.yAxis * offset.Y
 	end
 end
 

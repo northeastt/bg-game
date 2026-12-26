@@ -45,7 +45,7 @@ function Roster:Add(model: Model, kitName: string, receive: (kind: string, messa
 	Ragdoll.Build(model)
 	self:Publish(entry)
 	entry.cleanup:Add(entry.Humanoid.Died:Connect(function()
-		Ragdoll.SetJoints(model, true)
+		Ragdoll.SetJoints(model, true, entry.Player == nil)
 		self:Remove(entry)
 	end))
 	entry.cleanup:Add(model.AncestryChanged:Connect(function()
@@ -63,7 +63,7 @@ function Roster:SetLimp(entry, isLimp: boolean)
 	entry.limpChange = change
 	local function set()
 		if entry.limpChange == change then
-			Ragdoll.SetJoints(entry.Model, isLimp)
+			Ragdoll.SetJoints(entry.Model, isLimp, entry.Player == nil)
 			if isLimp then
 				Ragdoll.SetOwner(entry.Model, entry.Player)
 			end

@@ -50,7 +50,7 @@ end
 
 local function followRagdoll(character)
 	local function setLimp(isLimp: boolean)
-		Ragdoll.SetJoints(character.Model, isLimp)
+		Ragdoll.SetJoints(character.Model, isLimp, true)
 		Ragdoll.SetBody(character.Humanoid, isLimp)
 	end
 	character.Cleanup:Add(character.Status.Added:Connect(function(name)
