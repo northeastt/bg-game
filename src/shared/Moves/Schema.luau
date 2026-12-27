@@ -9,6 +9,7 @@ local PUSH = {
 	Force = "number",
 	Fades = "boolean?",
 	TurnsToFace = "boolean?",
+	Tip = "number?",
 }
 
 local HIT = {

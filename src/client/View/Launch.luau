@@ -3,17 +3,17 @@ local RunService = game:GetService("RunService")
 
 local Framework = ReplicatedStorage:WaitForChild("Framework")
 local Config = require(Framework.Config.View).Launch
-local MapCast = require(Framework.Util.MapCast)
+local HitMotion = require(Framework.Motion.HitMotion)
+local Ragdoll = require(Framework.Motion.Ragdoll)
 
 local Launch = {}
 Launch.__index = Launch
 
 local RIG_NAME = "RagdollRig"
 local ROOT_NAME = "HumanoidRootPart"
-local STANDING, LYING = 3, 1
-local GROUND_PROBE = -Vector3.yAxis * 20
-local WALL_PROBE = 60
 local LOOKS = { "DataModelMesh", "FaceInstance", "SurfaceAppearance", "WrapLayer", "WrapTarget" }
+local FALL_SPEED = 8
+local PHYSICAL = { "BasePart", "Attachment", "JointInstance", "WeldConstraint", "Constraint", "Folder", "Accoutrement", "Model" }
 local WEARS = { "Clothing", "ShirtGraphic", "BodyColors", "CharacterMesh" }
 
 local running = {}
@@ -61,9 +61,38 @@ local function hide(model: Model)
 	return hidden
 end
 
-local function roomFor(root: BasePart, direction: Vector3, cast: RaycastParams): number
-	local wall = workspace:Raycast(root.Position, direction * WALL_PROBE, cast)
-	return if wall then math.max(wall.Distance - LYING, 0) else math.huge
+local function copyPhysics(model: Model): (Model, { [BasePart]: BasePart })
+	local wasArchivable = model.Archivable
+	model.Archivable = true
+	local body = model:Clone()
+	model.Archivable = wasArchivable
+	body.Name = "LaunchBody"
+	for _, tag in body:GetTags() do
+		body:RemoveTag(tag)
+	end
+	for name in body:GetAttributes() do
+		body:SetAttribute(name, nil)
+	end
+
+	local twins = {}
+	local copies = body:GetDescendants()
+	for index, item in model:GetDescendants() do
+		local copy = copies[index]
+		if item:IsA("BasePart") then
+			twins[item] = copy
+			copy.CFrame = item.CFrame
+			copy.Anchored = false
+			copy.CanTouch = false
+			copy.CanQuery = false
+			copy.Transparency = 1
+		end
+	end
+	for _, copy in copies do
+		if not isAny(copy, PHYSICAL) or copy:IsA("LinearVelocity") then
+			copy:Destroy()
+		end
+	end
+	return body, twins
 end
 
 local function copyBody(model: Model)
@@ -93,6 +122,11 @@ local function copyBody(model: Model)
 	return ghost, parts
 end
 
+local function isStill(root: BasePart): boolean
+	return root.AssemblyLinearVelocity.Magnitude <= Config.SettleSpeed
+		and root.AssemblyAngularVelocity.Magnitude <= Config.SettleSpin
+end
+
 function Launch.new(model: Model, push, direction: Vector3)
 	local root = model:FindFirstChild(ROOT_NAME) :: BasePart?
 	local rig = model:FindFirstChild(RIG_NAME)
@@ -100,80 +134,134 @@ function Launch.new(model: Model, push, direction: Vector3)
 		return nil
 	end
 
-	local cast = MapCast.params(model)
-	local ground = workspace:Raycast(root.Position, GROUND_PROBE, cast)
 	local ghost, parts = copyBody(model)
+	local body, twins = copyPhysics(model)
+	for _, part in parts do
+		part.Body = twins[part.Real]
+		part.Copy.CFrame = part.Real.CFrame
+	end
 	local self = setmetatable({
 		root = root,
 		rig = rig,
 		ghost = ghost,
+		body = body,
+		bodyRoot = twins[root],
 		parts = parts,
-		push = push,
+		hidden = hide(model),
+		from = root.Position,
+		lastPlace = root.Position,
 		direction = direction,
-		room = roomFor(root, direction, cast),
-		from = root.CFrame,
-		floor = if ground then ground.Position.Y else -math.huge,
-		tip = if (push.Up or 0) < 0 then Config.Slam else Config.Launch,
+		isSlam = (push.Up or 0) < 0,
+		pushSpeed = Vector2.new(push.Forward, push.Up or 0).Magnitude,
+		trail = {},
+		drift = Vector3.zero,
 		elapsed = 0,
 		blendAt = nil,
 		IsOver = false,
 	}, Launch)
-	for _, part in parts do
-		part.Pose = root.CFrame:ToObjectSpace(part.Real.CFrame)
-		part.Copy.CFrame = part.Real.CFrame
-	end
-	self.hidden = hide(model)
+
+	Ragdoll.SetJoints(body, true, true)
+	Ragdoll.SetPreview(body)
+	body.Parent = workspace
 	ghost.Parent = workspace
+	self.bodyRoot.AssemblyLinearVelocity = root.AssemblyLinearVelocity
+	HitMotion.push({ Root = self.bodyRoot }, {
+		Forward = push.Forward,
+		Up = push.Up,
+		Time = push.Time,
+		Force = push.Force,
+		Tip = push.Tip,
+	}, direction)
 	return self
 end
 
-function Launch:Frame(elapsed: number): CFrame
-	local push = self.push
-	local pushed = math.min(elapsed, push.Time)
-	local after = elapsed - pushed
-	local slide = (1 - math.exp(-Config.Drag * after)) / Config.Drag
-	local flat = self.direction * math.min(push.Forward * (pushed + slide), self.room)
-	local up = push.Up or 0
-	local rise = up * elapsed - workspace.Gravity * after * after / 2
+function Launch:PlaceAt(time: number): Vector3
+	local trail = self.trail
+	for index = #trail, 1, -1 do
+		local point = trail[index]
+		if point.Time <= time then
+			local after = trail[index + 1]
+			if not after then
+				return point.Position
+			end
+			return point.Position:Lerp(after.Position, (time - point.Time) / (after.Time - point.Time))
+		end
+	end
+	return self.from
+end
 
-	local angle = self.tip.Angle * smooth(elapsed / self.tip.Time)
-	local lowest = self.floor + STANDING * math.cos(angle) + LYING * math.sin(angle)
-	local start = self.from.Position
-	local height = math.max(start.Y + rise, math.min(lowest, start.Y + LYING))
-	local position = Vector3.new(start.X + flat.X, height, start.Z + flat.Z)
-	return CFrame.new(position)
-		* CFrame.fromAxisAngle(Vector3.yAxis:Cross(self.direction), angle)
-		* self.from.Rotation
+function Launch:FindDelay(): number?
+	local isFast = self.isSlam or self.root.AssemblyLinearVelocity.Magnitude >= self.pushSpeed / 2
+	self.isLaunched = self.isLaunched or (self.wasLimp and isFast)
+	local moved = (self.root.Position - self.from).Magnitude
+	if not self.isLaunched or moved < Config.StartDistance then
+		return nil
+	end
+	for _, point in self.trail do
+		if (point.Position - self.from).Magnitude >= moved then
+			return self.elapsed - point.Time
+		end
+	end
+	return nil
+end
+
+function Launch:SlowDown(deltaTime: number)
+	local root = self.bodyRoot
+	local velocity = root.AssemblyLinearVelocity
+	if velocity.Y < -FALL_SPEED then
+		self.isFalling = true
+	elseif self.isFalling then
+		local keep = math.exp(-Config.LandedDrag * deltaTime)
+		root.AssemblyLinearVelocity = Vector3.new(velocity.X * keep, velocity.Y, velocity.Z * keep)
+		root.AssemblyAngularVelocity *= keep
+	end
+end
+
+function Launch:Follow(deltaTime: number)
+	local place = self.bodyRoot.Position
+	local ahead = math.max((place - self.lastPlace):Dot(self.direction), 0)
+	self.lastPlace = place
+	table.insert(self.trail, { Time = self.elapsed, Position = place })
+	self.delay = self.delay or self:FindDelay()
+	if self.delay then
+		local apart = self.root.Position - self:PlaceAt(self.elapsed - self.delay)
+		local wanted = Vector3.new(apart.X, 0, apart.Z)
+		local change = (wanted - self.drift) * (1 - math.exp(-Config.FollowRate * deltaTime))
+		local tooFarBack = -ahead * Config.FollowGive - change:Dot(self.direction)
+		self.drift += change + self.direction * math.max(tooFarBack, 0)
+	end
+end
+
+function Launch:Blend(duration: number)
+	self.blendAt = self.elapsed
+	self.blendTime = duration
 end
 
 function Launch:TryBlend()
-	if self.isRejected or self.elapsed >= Config.GiveUp then
-		self.blendAt = self.elapsed
-		self.blendTime = Config.RejectTime
+	local isLimp = self.rig:GetAttribute("Limp") == true
+	self.wasLimp = self.wasLimp or isLimp
+	if self.isRejected or (self.wasLimp and not isLimp) or (not isLimp and self.elapsed >= Config.GiveUp) then
+		self:Blend(Config.RejectTime)
 		return
-	elseif not self.limpAt then
+	elseif not isLimp then
 		return
 	end
-	self.limpFrom = self.limpFrom or self.root.Position
-	local hasMoved = (self.root.Position - self.limpFrom).Magnitude >= Config.MovedDistance
-	if hasMoved or self.elapsed - self.limpAt >= Config.CatchUp then
-		self.blendAt = self.elapsed
-		self.blendTime = math.clamp(self.elapsed * Config.BlendPerDelay, Config.BlendTime.Min, Config.BlendTime.Max)
+	local isDown = self.delay and self.elapsed - self.delay >= Config.SettleFrom
+	if (isDown and isStill(self.root) and isStill(self.bodyRoot)) or self.elapsed >= Config.SettleBy then
+		self:Blend(Config.BlendTime)
 	end
 end
 
 function Launch:Step(deltaTime: number)
 	if self.IsOver then
 		return
-	elseif not self.root:IsDescendantOf(workspace) then
+	elseif not self.root:IsDescendantOf(workspace) or not self.bodyRoot:IsDescendantOf(workspace) then
 		self:Finish()
 		return
 	end
 	self.elapsed += deltaTime
-	local isLimp = self.rig:GetAttribute("Limp") == true
-	if isLimp then
-		self.limpAt = self.limpAt or self.elapsed
-	end
+	self:SlowDown(deltaTime)
+	self:Follow(deltaTime)
 	if not self.blendAt then
 		self:TryBlend()
 	end
@@ -184,15 +272,14 @@ function Launch:Step(deltaTime: number)
 		return
 	end
 	local real = self.root.CFrame
-	local frame = self:Frame(self.elapsed):Lerp(real, alpha)
+	local own = self.bodyRoot.CFrame
+	local frame = (own + self.drift):Lerp(real, alpha)
 	local copies, frames = table.create(#self.parts), table.create(#self.parts)
 	for index, part in self.parts do
-		local pose = real:ToObjectSpace(part.Real.CFrame)
-		if not self.limpAt then
-			part.Pose = pose
-		end
+		local ownPose = own:ToObjectSpace(part.Body.CFrame)
+		local realPose = real:ToObjectSpace(part.Real.CFrame)
 		copies[index] = part.Copy
-		frames[index] = frame * part.Pose:Lerp(pose, alpha)
+		frames[index] = frame * ownPose:Lerp(realPose, alpha)
 	end
 	workspace:BulkMoveTo(copies, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
@@ -210,6 +297,7 @@ function Launch:Finish()
 		item.LocalTransparencyModifier = shown
 	end
 	self.ghost:Destroy()
+	self.body:Destroy()
 	if self.step then
 		self.step:Disconnect()
 	end

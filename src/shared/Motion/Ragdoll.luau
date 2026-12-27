@@ -7,6 +7,7 @@ local Ragdoll = {}
 local GROUP = "Ragdoll"
 local FIGHTER_GROUP = "Fighter"
 local LIMP_GROUP = "Limp"
+local PREVIEW_GROUP = "RagdollPreview"
 local RIG_NAME = "RagdollRig"
 local COLLIDER_SCALE = 0.85
 local COLLIDER_PHYSICS = PhysicalProperties.new(1, 0.3, 0, 1, 100)
@@ -103,13 +104,15 @@ local function tip(character: Model)
 end
 
 function Ragdoll.RegisterGroups()
-	for _, group in { GROUP, FIGHTER_GROUP, LIMP_GROUP } do
+	for _, group in { GROUP, FIGHTER_GROUP, LIMP_GROUP, PREVIEW_GROUP } do
 		if not PhysicsService:IsCollisionGroupRegistered(group) then
 			PhysicsService:RegisterCollisionGroup(group)
 		end
 	end
 	PhysicsService:CollisionGroupSetCollidable(GROUP, FIGHTER_GROUP, false)
 	PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, true)
+	PhysicsService:CollisionGroupSetCollidable(PREVIEW_GROUP, GROUP, false)
+	PhysicsService:CollisionGroupSetCollidable(PREVIEW_GROUP, FIGHTER_GROUP, false)
 	for _, group in PhysicsService:GetRegisteredCollisionGroups() do
 		PhysicsService:CollisionGroupSetCollidable(LIMP_GROUP, group.name, false)
 	end
@@ -173,6 +176,15 @@ function Ragdoll.SetJoints(character: Model, isLimp: boolean, ownsBody: boolean?
 	end
 end
 
+function Ragdoll.SetPreview(character: Model)
+	local rig = character:FindFirstChild(RIG_NAME)
+	for _, item in rig and rig:GetChildren() or {} do
+		if item:IsA("BasePart") then
+			item.CollisionGroup = PREVIEW_GROUP
+		end
+	end
+end
+
 function Ragdoll.SetOwner(character: Model, owner: Player?)
 	for _, part in character:GetDescendants() do
 		if part:IsA("BasePart") and part:CanSetNetworkOwnership() then
@@ -182,9 +194,8 @@ function Ragdoll.SetOwner(character: Model, owner: Player?)
 end
 
 function Ragdoll.SetBody(humanoid: Humanoid, isLimp: boolean)
-	humanoid.PlatformStand = isLimp
 	if isLimp then
-		humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
+		humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 	elseif humanoid.Health > 0 then
 		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
 	end

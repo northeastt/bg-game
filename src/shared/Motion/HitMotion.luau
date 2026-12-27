@@ -25,9 +25,12 @@ function HitMotion.push(character, push, direction: Vector3)
 		Velocity = velocity,
 		Force = Vector3.new(push.Force, if push.Up then push.Force else 0, push.Force),
 		Duration = push.Time,
-		OnStop = function()
+		OnStop = function(reason)
 			if step then
 				step:Disconnect()
+			end
+			if push.Tip and reason == "Finished" and character.Root.Parent then
+				character.Root.AssemblyAngularVelocity += Vector3.yAxis:Cross(flat) * push.Tip
 			end
 		end,
 	})

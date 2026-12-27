@@ -16,7 +16,9 @@
 3. **Judging.** The server's `Judge` checks the claim. It waits up to 0.15 s if the target's own messages are still on their way, so a block that was raised in time counts.
 4. **Result.** The attacker gets `Landed`. If the server disagrees with what was shown, the flinch is undone. The victim gets `Struck`, and its own client plays the reaction, the knockback and the ragdoll. Everyone else gets `Show`. A hit player's joints go loose on other screens one ping later (0.2 s at most), so the body goes limp as it launches instead of sagging first. The `Ragdolled` state still starts at once.
 
-   On a hit that ragdolls, the attacker does not wait to see it. `View/Launch.luau` hides the victim on the attacker's screen and throws a copy of it along the move's `Push`. Once the real body is seen moving, the copy blends into it as one piece, slower on high ping so it never slides backwards. If the server rejects the hit, the copy blends back. It is only a picture: hits still use the real body. Tune it under `Launch` in `Config/View.luau`.
+   On a hit that ragdolls, the attacker does not wait to see it. `View/Launch.luau` hides the victim on the attacker's screen and runs a real ragdoll of it right there, with the same joints and `Push`. It follows where the real body slides, and swaps back once both lie still. If the server rejects the hit, it blends back to the real body. It is only a picture: hits still use the real body. Tune it under `Launch` in `Config/View.luau`.
+
+   Limp bodies use the `Physics` humanoid state. The `Ragdoll` state ends by itself after 1 s and throws the body back on its feet.
 
 | Shown right away | Waits for the server |
 |---|---|
