@@ -20,6 +20,8 @@ return table.freeze({
 	Reach = table.freeze({
 		BodyPad = Vector3.new(1, 2.5, 1),
 		TargetSlack = 3,
+		RagdollSlack = 5,
+		RagdollSlackPerSecond = 40,
 		OriginSlack = 8,
 		DashOriginSlack = 26,
 	}),
@@ -28,6 +30,10 @@ return table.freeze({
 		Arc = math.rad(180),
 		Cooldown = 0.15,
 		RetryTime = 0.1,
+	}),
+
+	Ragdoll = table.freeze({
+		MaxTime = 4,
 	}),
 
 	Getup = table.freeze({

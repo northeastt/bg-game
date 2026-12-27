@@ -127,9 +127,18 @@ function Judge:FindTargetFault(case, hit): string?
 		return "OutOfRange"
 	end
 	local from = claim.ContactAt - TIMING.MaxRewind
-	if not self.history:IsNear(case.Target, case.Position, from, self.now(), REACH.TargetSlack) then
+	local now = self.now()
+	if self.history:IsNear(case.Target, case.Position, from, now, REACH.TargetSlack) then
+		return nil
+	end
+	local target = self.records[case.Target]
+	local late = math.min(target.Lateness, TIMING.MaxWait)
+	local slack = REACH.RagdollSlack + REACH.RagdollSlackPerSecond * late
+	local isDown = target.Fighter.Status:HasAt("Ragdolled", claim.ContactAt)
+	if not isDown or not self.history:IsNear(case.Target, case.Position, from, now, slack) then
 		return "OutOfPlace"
 	end
+	case.NeedsDown = true
 	return nil
 end
 
@@ -175,6 +184,9 @@ function Judge:Decide(case): string
 	end
 
 	local status = target.Fighter.Status
+	if case.NeedsDown and not status:HasAt("Ragdolled", at) then
+		return "Dodged"
+	end
 	local hit = claim.Swing.Move.Hits[claim.Hit]
 	return Verdict.of(hit, claim.Position, {
 		Position = case.Position,

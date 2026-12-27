@@ -165,9 +165,12 @@ return function(Framework)
 				local sample = self.history:Find(other.Id, seenAt)
 				if sample then
 					local seen = { Id = other.Id, Position = sample.Position, Look = sample.Look }
+					local shown = viewer.Shown and viewer.Shown[other.Id]
+					seen.Position = shown or seen.Position
 					for _, name in PUBLIC do
 						seen["Is" .. name] = other.Real.Status:HasAt(name, seenAt)
 					end
+					seen.IsRagdolled = seen.IsRagdolled or shown ~= nil
 					table.insert(others, seen)
 				end
 			end

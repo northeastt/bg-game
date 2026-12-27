@@ -118,14 +118,14 @@ local function around(angle: number, radius: number, height: number): Vector3
 	return Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
 end
 
-function DamageNumbers.show(root: BasePart, amount: number)
+function DamageNumbers.show(position: Vector3, amount: number)
 	local rounded = math.floor(amount + 0.5)
 	if rounded <= 0 then
 		return
 	end
 
 	local angle = random:NextNumber(0, math.pi * 2)
-	local start = root.Position + around(angle, random:NextNumber(0.35, 1.05), random:NextNumber(1.65, 2.65))
+	local start = position + around(angle, random:NextNumber(0.35, 1.05), random:NextNumber(1.65, 2.65))
 	local burstAngle = angle + random:NextNumber(-0.55, 0.55)
 	local burst = around(burstAngle, random:NextNumber(2.25, 2.75), random:NextNumber(0.18, 0.36))
 	local flat = burst * Vector3.new(1, 0, 1)

@@ -5,6 +5,7 @@ local HitBox = require(Framework.Rules.HitBox)
 
 local DamageNumbers = require(script.Parent.DamageNumbers)
 local Effects = require(script.Parent.Effects)
+local Rivals = require(script.Parent.Parent.Combat.Rivals)
 local Sounds = require(script.Parent.Sounds)
 
 local Impacts = {}
@@ -21,16 +22,17 @@ function Impacts.show(attacker: Model?, target: Model, hit, outcome: string)
 	if not root then
 		return
 	end
+	local position = Rivals.positionOf(target) :: Vector3
 	local from = rootOf(attacker)
-	local toAttacker = if from then HitBox.flat(from.Position - root.Position) else root.CFrame.LookVector
+	local toAttacker = if from then HitBox.flat(from.Position - position) else root.CFrame.LookVector
 
 	if outcome == "Blocked" then
-		Effects.play("Block", CFrame.lookAlong(root.Position + toAttacker * BLOCK_DISTANCE, toAttacker))
+		Effects.play("Block", CFrame.lookAlong(position + toAttacker * BLOCK_DISTANCE, toAttacker))
 		Sounds.play("BlockHit" .. math.random(BLOCK_SOUNDS), target:GetAttribute("Kit"), root)
 	elseif outcome == "Hit" then
-		DamageNumbers.show(root, hit.Damage)
+		DamageNumbers.show(position, hit.Damage)
 		if hit.Effect then
-			Effects.play(hit.Effect, CFrame.lookAlong(root.Position, -toAttacker))
+			Effects.play(hit.Effect, CFrame.lookAlong(position, -toAttacker))
 		end
 		if hit.Sound then
 			Sounds.play(hit.Sound, attacker and attacker:GetAttribute("Kit"), root)

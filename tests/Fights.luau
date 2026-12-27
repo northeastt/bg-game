@@ -477,6 +477,95 @@ return function(Framework)
 		check("empty skill key: the M1 lands", outcomes(arena, a.Id), "Hit")
 	end
 
+	local juggle = table.clone(burst)
+	juggle.Name = "Juggle"
+	juggle.Index = nil
+	juggle.Cooldown = nil
+	juggle.Length = 0.4
+	juggle.Opens = { Attack = 0.35, Skill = 0.35, Block = 0.35, Jump = 0.35 }
+	juggle.Endlag = {}
+	local lift = table.clone(burst.Hits[2])
+	lift.At = 0.2
+	lift.HitsRagdolled = true
+	juggle.Hits = { lift }
+	Schema.check(juggle)
+	table.insert(Moves.ByIndex, juggle)
+	juggle.Index = #Moves.ByIndex
+	local juggler = table.clone(KIT)
+	juggler.Skills = { juggle }
+
+	local function flying(ping: number, victimPing: number)
+		local arena = FakeArena.new({ Seed = 5, Jitter = 0.01 })
+		local a = arena:Join({ Ping = ping, Position = Vector3.new(0, 3, 0), Look = AHEAD, CustomKit = juggler })
+		local b = arena:Join({ Ping = victimPing, Position = Vector3.new(0, 3, -5), Look = -AHEAD })
+		arena:Run(1)
+		a.Combatant:Skill(1)
+		arena:Run(0.2)
+		local launchedAt = arena.time
+		b.Combatant.Struck:Connect(function()
+			b.Velocity = AHEAD * 40
+		end)
+		a.Think = function(_, now)
+			a.Shown = { [b.Id] = Vector3.new(0, 3, -5) + AHEAD * 40 * (now - launchedAt) }
+			a.Position = a.Shown[b.Id] - AHEAD * 5
+		end
+		return arena, a, b
+	end
+
+	for _, ping in PINGS do
+		for _, victimPing in { 0, 0.05, 0.15 } do
+			local name = `air hit at {ping * 1000}/{victimPing * 1000} ms`
+			local arena, a, b = flying(ping, victimPing)
+			arena:Run(0.2)
+			a.Combatant:Skill(1)
+			arena:Run(0.6)
+			check(`{name}: lands on the body they see`, outcomes(arena, a.Id), "Hit Hit")
+			check(`{name}: nothing refused`, refusals(a), "")
+			b.Velocity = Vector3.zero
+			agree(name, arena, { a, b })
+		end
+	end
+
+	do
+		local arena, a, b = flying(0.1, 0.1)
+		arena:Run(0.25)
+		check("air evade: starts", b.Combatant:Dash("Left") ~= nil, true)
+		a.Combatant:Skill(1)
+		arena:Run(0.6)
+		local landed = count(arena.log, function(entry)
+			return entry.Outcome == "Hit"
+		end)
+		check("air evade: beats the late hit", landed, 1)
+		check("air evade: is not refused", refusals(b), "")
+	end
+
+	do
+		local arena, a, b = flying(0.05, 0.05)
+		a.Think = function()
+			a.Shown = { [b.Id] = b.Position + AHEAD * 25 }
+			a.Position = a.Shown[b.Id] - AHEAD * 5
+		end
+		arena:Run(0.2)
+		a.Combatant:Skill(1)
+		arena:Run(0.6)
+		check("cheat, air hit far from the body", outcomes(arena, a.Id), "Hit OutOfPlace")
+	end
+
+	do
+		local arena, a, b = duel({ PingA = 0.05, PingB = 0.05 })
+		a.Real.Kit, a.Combatant.Fighter.Kit = juggler, juggler
+		local downAt, upAt = nil, nil
+		for _ = 1, 480 do
+			a.Combatant:Skill(1)
+			arena:Step()
+			local isDown = b.Real.Status:Has("Ragdolled")
+			downAt = downAt or (isDown and arena.time)
+			upAt = upAt or (downAt and not isDown and arena.time)
+		end
+		check("juggle: cannot last forever", upAt ~= nil and upAt - downAt <= 4.1, true)
+		check("juggle: lasts longer than one hit", upAt ~= nil and upAt - downAt > 2.5, true)
+	end
+
 	local function cheat(name: string, attempt, expected: string)
 		local arena, a, b = duel({ PingA = 0.05, PingB = 0.05 })
 		attempt(arena, a, b)

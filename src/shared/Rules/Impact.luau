@@ -1,4 +1,4 @@
-local Config = require(script.Parent.Parent.Config.Combat).Getup
+local Config = require(script.Parent.Parent.Config.Combat)
 
 local Impact = {}
 
@@ -17,12 +17,18 @@ end
 
 function Impact.apply(fighter, hit, contactAt: number, now: number)
 	local status = fighter.Status
+	local wasDown = status:HasAt("Ragdolled", contactAt)
+	local downUntil = if wasDown then status:LastEnd("Ragdolled") else now
 	Impact.interrupt(fighter, contactAt)
-	if hit.Ragdoll then
-		local endsAt = now + hit.Ragdoll
+	if hit.Ragdoll or wasDown then
+		if not wasDown then
+			fighter.DownSince = contactAt
+		end
+		local longest = (fighter.DownSince or contactAt) + Config.Ragdoll.MaxTime
+		local endsAt = math.max(downUntil, math.min(now + (hit.Ragdoll or 0), longest))
 		status:Cut("Stunned", contactAt)
 		status:Span("Ragdolled", contactAt, endsAt)
-		status:Span("Immune", endsAt, endsAt + Config.ImmuneTime)
+		status:Span("Immune", endsAt, endsAt + Config.Getup.ImmuneTime)
 	elseif hit.Stun then
 		status:Span("Stunned", contactAt, now + hit.Stun)
 	end

@@ -96,9 +96,9 @@ function LockOn:Step(deltaTime: number)
 end
 
 function LockOn:Follow(deltaTime: number)
-	local targetRoot = livingRoot(self.Target)
+	local position = livingRoot(self.Target) and Rivals.positionOf(self.Target)
 	local origin = self.character.Root.Position
-	if not targetRoot or (targetRoot.Position - origin).Magnitude > Config.BreakDistance then
+	if not position or (position - origin).Magnitude > Config.BreakDistance then
 		self:Release()
 		return
 	end
@@ -108,7 +108,7 @@ function LockOn:Follow(deltaTime: number)
 
 	local camera = workspace.CurrentCamera
 	local focus = camera.Focus.Position
-	local aim = targetRoot.Position + Vector3.yAxis * Config.AimHeight - focus
+	local aim = position + Vector3.yAxis * Config.AimHeight - focus
 	if aim.Magnitude < 1e-3 then
 		return
 	end

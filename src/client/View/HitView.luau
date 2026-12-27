@@ -31,7 +31,7 @@ end
 local function launch(claim, strike)
 	local hit = hitOf(claim, strike)
 	local target = Rivals.find(strike.Target)
-	if target and strike.Guess == "Hit" and hit.Ragdoll and hit.Push then
+	if target and strike.Guess == "Hit" and (hit.Ragdoll or Rivals.isDown(target)) then
 		strike.Launch = Launch.play(target, hit.Push, HitBox.flat(claim.Look))
 	end
 end

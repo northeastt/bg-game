@@ -96,6 +96,8 @@ return {
 
 Hold jump on the fourth M1 for an uptilt. Do the fourth M1 in the air for a downslam, which goes through block. Dash sideways or back while ragdolled to evade.
 
+Moves miss ragdolled players unless the hit has `HitsRagdolled = true`. Such a hit pushes them again. With a `Ragdoll` time it also keeps them down longer, up to `Ragdoll.MaxTime` in `Config/Combat.luau`. It never stuns them, so they can still evade.
+
 The combat report shows extra waits before swings, time between swings, server reply times, refused actions and hits the server changed. Print it after something feels off.
 
 ## Tests

@@ -51,6 +51,7 @@ Seconds from the start of the swing.
 | Wait before blocking again | 0.15 s | GL |
 | Walk speed while blocking | 4 | GL |
 | Immune after a ragdoll | 0.7 s | GL |
+| Longest a juggle can keep someone down | 4 s | Ours |
 
 ## Movement
 

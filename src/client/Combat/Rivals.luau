@@ -4,6 +4,8 @@ local Rivals = {}
 
 local TAG = "Fighter"
 
+local shown = {}
+
 local function livingRoot(model: Model): BasePart?
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 then
@@ -21,6 +23,19 @@ function Rivals.find(id: number): Model?
 	return nil
 end
 
+function Rivals.showAt(model: Model, position: Vector3?)
+	shown[model] = position
+end
+
+function Rivals.isDown(model: Model): boolean
+	return shown[model] ~= nil or model:GetAttribute("Ragdolled") == true
+end
+
+function Rivals.positionOf(model: Model): Vector3?
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return shown[model] or (root and root.Position)
+end
+
 function Rivals.others(myId: number)
 	local others = {}
 	for _, model in CollectionService:GetTagged(TAG) do
@@ -30,10 +45,10 @@ function Rivals.others(myId: number)
 			table.insert(others, {
 				Id = id,
 				Model = model,
-				Position = root.Position,
+				Position = shown[model] or root.Position,
 				Look = root.CFrame.LookVector,
 				IsBlocking = model:GetAttribute("Blocking") == true,
-				IsRagdolled = model:GetAttribute("Ragdolled") == true,
+				IsRagdolled = Rivals.isDown(model),
 				IsImmune = model:GetAttribute("Immune") == true,
 			})
 		end

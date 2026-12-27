@@ -6,6 +6,8 @@ local Config = require(Framework.Config.View).Launch
 local HitMotion = require(Framework.Motion.HitMotion)
 local Ragdoll = require(Framework.Motion.Ragdoll)
 
+local Rivals = require(script.Parent.Parent.Combat.Rivals)
+
 local Launch = {}
 Launch.__index = Launch
 
@@ -130,7 +132,7 @@ end
 function Launch.new(model: Model, push, direction: Vector3)
 	local root = model:FindFirstChild(ROOT_NAME) :: BasePart?
 	local rig = model:FindFirstChild(RIG_NAME)
-	if not root or not rig or rig:GetAttribute("Limp") then
+	if not root or not rig then
 		return nil
 	end
 
@@ -141,6 +143,7 @@ function Launch.new(model: Model, push, direction: Vector3)
 		part.Copy.CFrame = part.Real.CFrame
 	end
 	local self = setmetatable({
+		model = model,
 		root = root,
 		rig = rig,
 		ghost = ghost,
@@ -150,12 +153,10 @@ function Launch.new(model: Model, push, direction: Vector3)
 		hidden = hide(model),
 		from = root.Position,
 		lastPlace = root.Position,
-		direction = direction,
-		isSlam = (push.Up or 0) < 0,
-		pushSpeed = Vector2.new(push.Forward, push.Up or 0).Magnitude,
 		trail = {},
 		drift = Vector3.zero,
 		elapsed = 0,
+		pushedAt = 0,
 		blendAt = nil,
 		IsOver = false,
 	}, Launch)
@@ -165,6 +166,16 @@ function Launch.new(model: Model, push, direction: Vector3)
 	body.Parent = workspace
 	ghost.Parent = workspace
 	self.bodyRoot.AssemblyLinearVelocity = root.AssemblyLinearVelocity
+	self:Push(push, direction)
+	return self
+end
+
+function Launch:Push(push, direction: Vector3)
+	self.direction = direction
+	self.isSlam = (push.Up or 0) < 0
+	self.pushSpeed = Vector2.new(push.Forward, push.Up or 0).Magnitude
+	self.pushedAt = self.elapsed
+	self.isFalling = false
 	HitMotion.push({ Root = self.bodyRoot }, {
 		Forward = push.Forward,
 		Up = push.Up,
@@ -172,7 +183,6 @@ function Launch.new(model: Model, push, direction: Vector3)
 		Force = push.Force,
 		Tip = push.Tip,
 	}, direction)
-	return self
 end
 
 function Launch:PlaceAt(time: number): Vector3
@@ -246,8 +256,9 @@ function Launch:TryBlend()
 	elseif not isLimp then
 		return
 	end
-	local isDown = self.delay and self.elapsed - self.delay >= Config.SettleFrom
-	if (isDown and isStill(self.root) and isStill(self.bodyRoot)) or self.elapsed >= Config.SettleBy then
+	local sincePush = self.elapsed - self.pushedAt
+	local isDown = self.delay and sincePush - self.delay >= Config.SettleFrom
+	if (isDown and isStill(self.root) and isStill(self.bodyRoot)) or sincePush >= Config.SettleBy then
 		self:Blend(Config.BlendTime)
 	end
 end
@@ -274,6 +285,8 @@ function Launch:Step(deltaTime: number)
 	local real = self.root.CFrame
 	local own = self.bodyRoot.CFrame
 	local frame = (own + self.drift):Lerp(real, alpha)
+	local isEscaping = self.wasLimp and self.rig:GetAttribute("Limp") ~= true
+	Rivals.showAt(self.model, if self.isRejected or isEscaping then nil else frame.Position)
 	local copies, frames = table.create(#self.parts), table.create(#self.parts)
 	for index, part in self.parts do
 		local ownPose = own:ToObjectSpace(part.Body.CFrame)
@@ -286,6 +299,7 @@ end
 
 function Launch:Reject()
 	self.isRejected = true
+	Rivals.showAt(self.model, nil)
 end
 
 function Launch:Finish()
@@ -293,6 +307,7 @@ function Launch:Finish()
 		return
 	end
 	self.IsOver = true
+	Rivals.showAt(self.model, nil)
 	for item, shown in self.hidden do
 		item.LocalTransparencyModifier = shown
 	end
@@ -304,8 +319,12 @@ function Launch:Finish()
 end
 
 function Launch.play(model: Model, push, direction: Vector3)
-	if running[model] then
-		running[model]:Finish()
+	local current = running[model]
+	if current and not current.blendAt then
+		current:Push(push, direction)
+		return current
+	elseif current then
+		current:Finish()
 	end
 	local launch = Launch.new(model, push, direction)
 	running[model] = launch
