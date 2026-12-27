@@ -4,6 +4,7 @@ local TweenService = game:GetService("TweenService")
 local DamageNumbers = {}
 
 local MAX_DISTANCE = 120
+local SIZE = 0.7
 local DIGIT_WIDTH = 18
 local POP_TIME = 0.18
 local BURST_TIME = 0.16
@@ -13,7 +14,7 @@ local HOLD_TIME = 0.45
 local FLOAT_TIME = 1.65
 local LIFETIME = BURST_TIME + IMPACT_HOLD_TIME + FLOAT_TIME + 0.35
 
-local FONT = Font.new("rbxasset://fonts/families/Bangers.json", Enum.FontWeight.Bold)
+local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
 local TEXT_COLOR = Color3.fromRGB(255, 54, 54)
 local STROKE_COLOR = Color3.fromRGB(7, 0, 0)
 local GRADIENT = ColorSequence.new({
@@ -104,7 +105,7 @@ local function addBillboard(anchor: Part, text: string): UIScale
 	container.Parent = billboard
 
 	local scale = Instance.new("UIScale")
-	scale.Scale = 0.62
+	scale.Scale = 0.62 * SIZE
 	scale.Parent = container
 	billboard.Parent = anchor
 	for index = 1, #text do
@@ -135,16 +136,16 @@ function DamageNumbers.show(root: BasePart, amount: number)
 	local scale = addBillboard(anchor, tostring(rounded))
 	Debris:AddItem(anchor, LIFETIME)
 
-	tween(scale, BURST_TIME, Style.Back, Direction.Out, { Scale = 1.26 })
+	tween(scale, BURST_TIME, Style.Back, Direction.Out, { Scale = 1.26 * SIZE })
 	tween(anchor, BURST_TIME, Style.Back, Direction.Out, { Position = start + burst }).Completed:Once(function()
 		if not anchor.Parent then
 			return
 		end
 		tween(anchor, SETTLE_TIME, Style.Quad, Direction.Out, { Position = settled })
-		tween(scale, SETTLE_TIME, Style.Back, Direction.InOut, { Scale = 0.94 })
+		tween(scale, SETTLE_TIME, Style.Back, Direction.InOut, { Scale = 0.94 * SIZE })
 		task.delay(IMPACT_HOLD_TIME, function()
 			if anchor.Parent then
-				tween(scale, POP_TIME, Style.Quad, Direction.Out, { Scale = 1 })
+				tween(scale, POP_TIME, Style.Quad, Direction.Out, { Scale = SIZE })
 				tween(anchor, FLOAT_TIME, Style.Sine, Direction.Out, { Position = settled + drift })
 			end
 		end)
