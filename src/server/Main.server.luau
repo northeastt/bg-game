@@ -15,6 +15,6 @@ PlayerLink.start(arena)
 local dummies = Dummies.new(arena)
 
 RunService.Heartbeat:Connect(function()
-	dummies:Step()
 	arena:Step()
+	dummies:Step()
 end)
