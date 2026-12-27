@@ -12,8 +12,11 @@ return table.freeze({
 		Launch = table.freeze({ Angle = math.rad(55), Time = 0.45 }),
 		Slam = table.freeze({ Angle = math.rad(80), Time = 0.3 }),
 		Drag = 1.5,
-		CatchUp = 0.08,
-		BlendTime = 0.22,
+		MovedDistance = 0.75,
+		CatchUp = 0.35,
+		BlendPerDelay = 3,
+		BlendTime = NumberRange.new(0.35, 0.8),
+		RejectTime = 0.22,
 		GiveUp = 0.9,
 	}),
 

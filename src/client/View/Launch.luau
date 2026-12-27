@@ -146,6 +146,22 @@ function Launch:Frame(elapsed: number): CFrame
 		* self.from.Rotation
 end
 
+function Launch:TryBlend()
+	if self.isRejected or self.elapsed >= Config.GiveUp then
+		self.blendAt = self.elapsed
+		self.blendTime = Config.RejectTime
+		return
+	elseif not self.limpAt then
+		return
+	end
+	self.limpFrom = self.limpFrom or self.root.Position
+	local hasMoved = (self.root.Position - self.limpFrom).Magnitude >= Config.MovedDistance
+	if hasMoved or self.elapsed - self.limpAt >= Config.CatchUp then
+		self.blendAt = self.elapsed
+		self.blendTime = math.clamp(self.elapsed * Config.BlendPerDelay, Config.BlendTime.Min, Config.BlendTime.Max)
+	end
+end
+
 function Launch:Step(deltaTime: number)
 	if self.IsOver then
 		return
@@ -159,25 +175,24 @@ function Launch:Step(deltaTime: number)
 		self.limpAt = self.limpAt or self.elapsed
 	end
 	if not self.blendAt then
-		local isCaughtUp = self.limpAt and self.elapsed - self.limpAt >= Config.CatchUp
-		if isCaughtUp or self.isRejected or self.elapsed >= Config.GiveUp then
-			self.blendAt = self.elapsed
-		end
+		self:TryBlend()
 	end
 
-	local alpha = if self.blendAt then smooth((self.elapsed - self.blendAt) / Config.BlendTime) else 0
+	local alpha = if self.blendAt then smooth((self.elapsed - self.blendAt) / self.blendTime) else 0
 	if alpha >= 1 then
 		self:Finish()
 		return
 	end
-	local frame = self:Frame(self.elapsed)
+	local real = self.root.CFrame
+	local frame = self:Frame(self.elapsed):Lerp(real, alpha)
 	local copies, frames = table.create(#self.parts), table.create(#self.parts)
 	for index, part in self.parts do
+		local pose = real:ToObjectSpace(part.Real.CFrame)
 		if not self.limpAt then
-			part.Pose = self.root.CFrame:ToObjectSpace(part.Real.CFrame)
+			part.Pose = pose
 		end
 		copies[index] = part.Copy
-		frames[index] = (frame * part.Pose):Lerp(part.Real.CFrame, alpha)
+		frames[index] = frame * part.Pose:Lerp(pose, alpha)
 	end
 	workspace:BulkMoveTo(copies, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
