@@ -8,6 +8,15 @@ return table.freeze({
 	Getup = table.freeze({ Priority = Priority.Action, Fade = 0.05 }),
 	Dash = table.freeze({ Priority = Priority.Action, Fade = 0.1, StrikeFrom = 0.083, StrikeFade = 0.05 }),
 
+	Launch = table.freeze({
+		Launch = table.freeze({ Angle = math.rad(55), Time = 0.45 }),
+		Slam = table.freeze({ Angle = math.rad(80), Time = 0.3 }),
+		Drag = 1.5,
+		CatchUp = 0.08,
+		BlendTime = 0.22,
+		GiveUp = 0.9,
+	}),
+
 	FaceAttackerTime = 0.15,
 
 	BlockShake = table.freeze({ Strength = 0.45, Time = 0.14 }),

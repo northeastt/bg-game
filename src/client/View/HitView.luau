@@ -1,10 +1,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Framework = ReplicatedStorage:WaitForChild("Framework")
+local HitBox = require(Framework.Rules.HitBox)
 local Impact = require(Framework.Rules.Impact)
 local View = require(Framework.Config.View)
 
 local Impacts = require(script.Parent.Impacts)
+local Launch = require(script.Parent.Launch)
 local Reactions = require(script.Parent.Reactions)
 local Rivals = require(script.Parent.Parent.Combat.Rivals)
 
@@ -26,6 +28,14 @@ local function react(claim, strike, outcome: string)
 	end
 end
 
+local function launch(claim, strike)
+	local hit = hitOf(claim, strike)
+	local target = Rivals.find(strike.Target)
+	if target and strike.Guess == "Hit" and hit.Ragdoll and hit.Push then
+		strike.Launch = Launch.play(target, hit.Push, HitBox.flat(claim.Look))
+	end
+end
+
 function HitView.attach(character, combatant, shake)
 	local attacker = combatant.Attacker
 	local cleanup = character.Cleanup
@@ -42,6 +52,7 @@ function HitView.attach(character, combatant, shake)
 		for _, strike in strikes do
 			show(claim, strike, strike.Guess)
 			react(claim, strike, strike.Guess)
+			launch(claim, strike)
 			if strike.Guess == "Hit" then
 				shaking = hitOf(claim, strike).Shake
 			elseif strike.Guess == "Blocked" then
@@ -54,6 +65,9 @@ function HitView.attach(character, combatant, shake)
 	end))
 	cleanup:Add(attacker.Corrected:Connect(function(claim, strike)
 		react(claim, strike, strike.Outcome)
+		if strike.Launch and strike.Outcome ~= "Hit" then
+			strike.Launch:Reject()
+		end
 		if strike.Outcome ~= strike.Guess then
 			show(claim, strike, strike.Outcome)
 		end
