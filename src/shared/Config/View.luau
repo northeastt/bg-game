@@ -23,7 +23,7 @@ return table.freeze({
 	}),
 
 	HeadCamera = table.freeze({ Follow = 1, Speed = 5, Height = 0.25 }),
-	ShakeAmount = 0.3,
+	ShakeAmount = 0,
 
 	FaceAttackerTime = 0.15,
 

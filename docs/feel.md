@@ -100,4 +100,4 @@ The camera follows the character's head, so it moves with every swing, dash and 
 
 ## Camera shake
 
-Shake only moves the camera. It never rolls it. `ShakeAmount` in `Config/View.luau` scales every shake at once: 0 is off, 1 is the full strength written in the move files. It is 0.3, because he wanted the camera to mostly follow.
+Shake only moves the camera. It never rolls it. `ShakeAmount` in `Config/View.luau` scales every shake at once: 0 is off, 1 is the full strength written in the move files. It is 0: he asked for no hit shake, so the camera only follows the head.
