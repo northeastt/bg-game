@@ -88,15 +88,16 @@ The camera follows the character's head, so it moves with every swing, dash and 
 
 | | Value | What it does |
 |---|---|---|
-| `Speed` | 7 | How fast the camera catches up. It is halfway there after 0.1 s. Same speed as The Strongest Battlegrounds |
+| `Speed` | 5 | How fast the camera catches up. It starts and stops softly, and is halfway there after about a third of a second |
 | `Follow` | 1 | 0 = a normal Roblox camera, 1 = follows the head all the way |
 | `Height` | 0.25 | Studs above the middle of the head |
 
-- During the M1 string the camera moves up to 1.2 studs, on side dashes 1.9. Idle and running barely move it.
+- During the M1 string the camera moves up to 1 stud, on side dashes 1.3. Idle and running barely move it.
+- The first version copied the pace of The Strongest Battlegrounds (a plain ease at 7). He found it shook too much: it chased every swing. This one glides, with a third of the top speed.
 - It eases in world directions, so turning around during a swing does not swing the camera around with the body.
 - Roblox reads `CameraOffset` along the camera in shift lock and along the character otherwise. `CameraRules.toCameraOffset` handles both.
 - First person with shift lock ignores the offset. That is Roblox's own rule.
 
 ## Camera shake
 
-Shake only moves the camera. It never rolls it.
+Shake only moves the camera. It never rolls it. `ShakeAmount` in `Config/View.luau` scales every shake at once: 0 is off, 1 is the full strength written in the move files. It is 0.3, because he wanted the camera to mostly follow.

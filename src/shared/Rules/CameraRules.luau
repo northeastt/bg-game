@@ -1,6 +1,5 @@
 local Framework = script.Parent.Parent
 local Config = require(Framework.Config.View).HeadCamera
-local Curves = require(script.Parent.Curves)
 
 local CameraRules = {}
 
@@ -10,8 +9,12 @@ function CameraRules.target(headFromRoot: Vector3): Vector3
 	return STANDING:Lerp(headFromRoot, Config.Follow) + Vector3.yAxis * Config.Height
 end
 
-function CameraRules.ease(current: Vector3, target: Vector3, deltaTime: number): Vector3
-	return current:Lerp(target, Curves.approach(Config.Speed, deltaTime))
+function CameraRules.follow(place: Vector3, speed: Vector3, target: Vector3, deltaTime: number): (Vector3, Vector3)
+	local rate = Config.Speed
+	local fade = math.exp(-rate * deltaTime)
+	local away = place - target
+	local carried = (speed + away * rate) * deltaTime
+	return target + (away + carried) * fade, (speed - carried * rate) * fade
 end
 
 function CameraRules.toCameraOffset(fromRoot: Vector3, root: CFrame, shiftLockView: CFrame?): Vector3

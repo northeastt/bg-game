@@ -19,13 +19,13 @@ end
 
 function HeadCamera.attach(character, shake)
 	local humanoid, root = character.Humanoid, character.Root
-	local fromRoot = nil
+	local fromRoot, speed = nil, Vector3.zero
 
 	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value - 1, function(deltaTime)
 		local head = character.Model:FindFirstChild("Head")
 		if head and root.Parent then
 			local target = CameraRules.target(head.Position - root.Position)
-			fromRoot = CameraRules.ease(fromRoot or target, target, deltaTime)
+			fromRoot, speed = CameraRules.follow(fromRoot or target, speed, target, deltaTime)
 			humanoid.CameraOffset = CameraRules.toCameraOffset(fromRoot, root.CFrame, shiftLockView()) + shake:Offset()
 		end
 	end)

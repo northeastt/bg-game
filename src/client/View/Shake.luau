@@ -2,6 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Framework = ReplicatedStorage:WaitForChild("Framework")
 local ShakeRules = require(Framework.Rules.ShakeRules)
+local View = require(Framework.Config.View)
 
 local Shake = {}
 Shake.__index = Shake
@@ -12,7 +13,7 @@ end
 
 function Shake:Play(strength: number, duration: number)
 	table.insert(self.active, {
-		Strength = strength,
+		Strength = strength * View.ShakeAmount,
 		Duration = duration,
 		StartedAt = os.clock(),
 		Seed = math.random() * 1000,

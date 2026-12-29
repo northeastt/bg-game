@@ -282,14 +282,18 @@ return function(Framework)
 		+ view.UpVector * locked.Y
 		+ view.LookVector * locked.Z
 	check("shift lock lands on the head too", (shown - lunge).Magnitude, 0, 1e-3)
-	local slow, fast = standingEye, standingEye
-	for _ = 1, 6 do
-		slow = CameraRules.ease(slow, lunge, 1 / 30)
+	local function glide(steps, seconds)
+		local place, speed, furthest = standingEye, Vector3.zero, 0
+		for _ = 1, steps do
+			place, speed = CameraRules.follow(place, speed, lunge, seconds / steps)
+			furthest = math.max(furthest, (place - standingEye).Magnitude)
+		end
+		return place, furthest
 	end
-	for _ = 1, 48 do
-		fast = CameraRules.ease(fast, lunge, 1 / 240)
-	end
-	check("camera eases the same at any frame rate", (slow - fast).Magnitude, 0, 1e-3)
+	check("camera glides the same at any frame rate", (glide(6, 0.2) - glide(48, 0.2)).Magnitude, 0, 1e-3)
+	local settled, furthest = glide(180, 3)
+	check("camera settles on the head", (settled - lunge).Magnitude, 0, 1e-3)
+	check("camera never swings past the head", furthest <= (lunge - standingEye).Magnitude + 1e-3, true)
 
 	return passed, failures
 end
