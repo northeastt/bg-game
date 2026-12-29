@@ -82,6 +82,21 @@ Seconds from the start of the swing.
 | No correction within | 7° | SB |
 | Turn speed limit | 150°/s sideways, 50°/s up and down | SB |
 
+## Head camera
+
+The camera follows the character's head, so it moves with every swing, dash and knockback. The numbers are under `HeadCamera` in `Config/View.luau`, the code is `src/client/View/HeadCamera.luau`.
+
+| | Value | What it does |
+|---|---|---|
+| `Speed` | 7 | How fast the camera catches up. It is halfway there after 0.1 s. Same speed as The Strongest Battlegrounds |
+| `Follow` | 1 | 0 = a normal Roblox camera, 1 = follows the head all the way |
+| `Height` | 0.25 | Studs above the middle of the head |
+
+- During the M1 string the camera moves up to 1.2 studs, on side dashes 1.9. Idle and running barely move it.
+- It eases in world directions, so turning around during a swing does not swing the camera around with the body.
+- Roblox reads `CameraOffset` along the camera in shift lock and along the character otherwise. `CameraRules.toCameraOffset` handles both.
+- First person with shift lock ignores the offset. That is Roblox's own rule.
+
 ## Camera shake
 
 Shake only moves the camera. It never rolls it.

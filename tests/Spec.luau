@@ -1,5 +1,6 @@
 return function(Framework)
 	local AimRules = require(Framework.Rules.AimRules)
+	local CameraRules = require(Framework.Rules.CameraRules)
 	local Combo = require(Framework.Rules.Combo)
 	local DashRules = require(Framework.Rules.DashRules)
 	local Fighter = require(Framework.Combat.Fighter)
@@ -267,6 +268,28 @@ return function(Framework)
 
 	check("shake starts still", ShakeRules.envelope(0, 0.2), 0)
 	check("shake ends still", ShakeRules.envelope(0.2, 0.2), 0)
+
+	local rootFrame = CFrame.new(5, 3, -2) * CFrame.Angles(0.4, 2.1, -0.3)
+	local standingEye = CameraRules.target(Vector3.new(0, 1.5, 0))
+	check("standing camera sits just over the head", standingEye.Y, 1.75, 1e-3)
+	local lunge = CameraRules.target(Vector3.new(1.2, 0.6, -2))
+	local free = CameraRules.toCameraOffset(lunge, rootFrame, nil)
+	check("camera lands on the head", (rootFrame:VectorToWorldSpace(Vector3.new(0, 1.5, 0) + free) - lunge).Magnitude, 0, 1e-3)
+	local view = CFrame.Angles(0, -1.3, 0) * CFrame.Angles(-0.5, 0, 0)
+	local locked = CameraRules.toCameraOffset(lunge, rootFrame, view)
+	local shown = rootFrame:VectorToWorldSpace(Vector3.new(0, 1.5, 0))
+		+ view.RightVector * locked.X
+		+ view.UpVector * locked.Y
+		+ view.LookVector * locked.Z
+	check("shift lock lands on the head too", (shown - lunge).Magnitude, 0, 1e-3)
+	local slow, fast = standingEye, standingEye
+	for _ = 1, 6 do
+		slow = CameraRules.ease(slow, lunge, 1 / 30)
+	end
+	for _ = 1, 48 do
+		fast = CameraRules.ease(fast, lunge, 1 / 240)
+	end
+	check("camera eases the same at any frame rate", (slow - fast).Magnitude, 0, 1e-3)
 
 	return passed, failures
 end
