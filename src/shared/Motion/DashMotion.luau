@@ -77,11 +77,15 @@ end
 
 function DashMotion:PlayClips(run)
 	local clips = self.character.Clips
-	local fade = if DashRules.isSide(run.Direction) then View.SideFade else View.Fade
-	local options = { Priority = View.Priority, Fade = fade }
+	local isSide = DashRules.isSide(run.Direction)
+	local options = {
+		Priority = View.Priority,
+		Fade = if isSide then View.SideFade else View.Fade,
+		Speed = if isSide then View.SideSpeed else 1,
+	}
 	local track = clips:Play("Dash" .. run.Direction, options)
 	table.insert(run.Tracks, track)
-	if DashRules.isSide(run.Direction) then
+	if isSide then
 		self:Settle(run)
 	end
 	if not track or run.Direction ~= "Forward" then

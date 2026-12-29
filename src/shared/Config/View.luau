@@ -11,6 +11,7 @@ return table.freeze({
 		Fade = 0.1,
 		SideFade = 0.067,
 		SideHold = 0.333,
+		SideSpeed = 1.044,
 		StrikeFrom = 0.083,
 		StrikeFade = 0.05,
 	}),

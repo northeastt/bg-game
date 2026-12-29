@@ -5,8 +5,8 @@ return table.freeze({
 		Run = 180426354,
 		Jump = 125750702,
 		Fall = 180436148,
-		DashLeft = 116712395968032,
-		DashRight = 73381738669086,
+		DashLeft = 102071984830016,
+		DashRight = 112130391358434,
 	}),
 
 	Ulquiorra = table.freeze({
