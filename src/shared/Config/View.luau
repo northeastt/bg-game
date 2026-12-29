@@ -6,7 +6,14 @@ return table.freeze({
 	BlockReact = table.freeze({ Priority = Priority.Action2, Fade = 0.05 }),
 	React = table.freeze({ Priority = Priority.Action3, Fade = 0.05, StopFade = 0.1, HandoffFade = 0.06 }),
 	Getup = table.freeze({ Priority = Priority.Action, Fade = 0.05 }),
-	Dash = table.freeze({ Priority = Priority.Action, Fade = 0.1, SideFade = 0.067, StrikeFrom = 0.083, StrikeFade = 0.05 }),
+	Dash = table.freeze({
+		Priority = Priority.Action,
+		Fade = 0.1,
+		SideFade = 0.067,
+		SideHold = 0.333,
+		StrikeFrom = 0.083,
+		StrikeFade = 0.05,
+	}),
 
 	Launch = table.freeze({
 		SettleFrom = 0.4,

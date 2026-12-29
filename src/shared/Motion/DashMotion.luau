@@ -81,6 +81,9 @@ function DashMotion:PlayClips(run)
 	local options = { Priority = View.Priority, Fade = fade }
 	local track = clips:Play("Dash" .. run.Direction, options)
 	table.insert(run.Tracks, track)
+	if DashRules.isSide(run.Direction) then
+		self:Settle(run)
+	end
 	if not track or run.Direction ~= "Forward" then
 		return
 	end
@@ -89,6 +92,17 @@ function DashMotion:PlayClips(run)
 	run.LoopStart = track.Stopped:Once(function()
 		if self.run == run then
 			clips:Play("DashForwardLoop", { Priority = View.Priority, Fade = View.Fade, Looped = true })
+		end
+	end)
+end
+
+function DashMotion:Settle(run)
+	task.delay(View.SideHold, function()
+		local track = run.Tracks[1]
+		if self.run == run and track and not run.IsBlended then
+			run.IsSettling = true
+			local endsAt = run.StartedAt + Config.Kinds[run.Direction].Duration
+			track:Stop(math.max(endsAt - os.clock(), View.StrikeFade))
 		end
 	end)
 end
@@ -133,9 +147,10 @@ end
 function DashMotion:Blend(weight: number)
 	local run = self.run
 	local track = run and run.Tracks[1]
-	if not track or not DashRules.isSide(run.Direction) then
+	if not track or run.IsSettling or not DashRules.isSide(run.Direction) then
 		return
 	end
+	run.IsBlended = true
 	track:AdjustWeight(weight, Config.Blend.Fade)
 	task.delay(Config.Blend.StopAfter, function()
 		if self.run == run or self.run == nil then
