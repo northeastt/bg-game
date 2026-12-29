@@ -94,6 +94,14 @@ function MoveRules.lean(sideSpeed: number): number
 	return -math.clamp(sideSpeed * Config.LeanPerSpeed, -Config.LeanLimit, Config.LeanLimit)
 end
 
+function MoveRules.jumpSpeed(height: number, gravity: number): number
+	return math.sqrt(2 * gravity * height)
+end
+
+function MoveRules.capRise(rise: number, jumpSpeed: number): number
+	return if rise > jumpSpeed * Config.Jump.CapMargin then jumpSpeed else rise
+end
+
 function MoveRules.landing(fallSpeed: number)
 	local landing = Config.Landing
 	if fallSpeed < landing.HeavyFallSpeed then

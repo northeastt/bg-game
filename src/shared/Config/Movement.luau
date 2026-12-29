@@ -32,6 +32,8 @@ return table.freeze({
 		LockTime = 2,
 		RunClipSpeed = 0.1,
 		MarkTime = 0.3,
+		CapTime = 0.12,
+		CapMargin = 1.2,
 	}),
 
 	Landing = table.freeze({

@@ -5,6 +5,7 @@ local Config = require(Framework.Config.Movement)
 local Curves = require(Framework.Rules.Curves)
 local Gate = require(Framework.Rules.Gate)
 local JumpFatigue = require(Framework.Rules.JumpFatigue)
+local Mover = require(Framework.Motion.Mover)
 local MoveRules = require(Framework.Rules.MoveRules)
 local Signal = require(Framework.Packages.Signal)
 
@@ -67,6 +68,7 @@ function Locomotion:Step(deltaTime: number)
 	local root = character.Root
 	local status = character.Status
 
+	self:CapJump()
 	local velocity = root.AssemblyLinearVelocity
 	local flatSpeed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
 	local moveDirection = humanoid.MoveDirection
@@ -130,8 +132,30 @@ function Locomotion:Lean(deltaTime: number, velocity: Vector3)
 	joint.C0 = self.restJoint * CFrame.Angles(0, self.lean, 0)
 end
 
+function Locomotion:CapJump()
+	local jump = self.jump
+	if not jump then
+		return
+	end
+	local character = self.character
+	if os.clock() - jump.StartedAt > Config.Jump.CapTime or character.Status:Has("Ragdolled", "Stunned") then
+		self.jump = nil
+		return
+	end
+	local root = character.Root
+	local velocity = root.AssemblyLinearVelocity
+	local rise = MoveRules.capRise(velocity.Y, jump.Speed)
+	if rise ~= velocity.Y and not Mover.Get(root) then
+		root.AssemblyLinearVelocity = Vector3.new(velocity.X, rise, velocity.Z)
+	end
+end
+
 function Locomotion:OnJump()
 	local character = self.character
+	self.jump = {
+		StartedAt = os.clock(),
+		Speed = MoveRules.jumpSpeed(character.Humanoid.JumpHeight, workspace.Gravity),
+	}
 	local height, lockTime = self.fatigue:Jumped(os.clock())
 	character.Humanoid.JumpHeight = height
 	if lockTime then

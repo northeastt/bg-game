@@ -15,7 +15,6 @@ local RIG_NAME = "RagdollRig"
 local ROOT_NAME = "HumanoidRootPart"
 local TWIN = "LaunchTwin"
 local LOOKS = { "DataModelMesh", "FaceInstance", "SurfaceAppearance", "WrapLayer", "WrapTarget" }
-local FALL_SPEED = 8
 local PHYSICAL = { "BasePart", "Attachment", "JointInstance", "WeldConstraint", "Constraint", "Folder", "Accoutrement", "Model" }
 local WEARS = { "Clothing", "ShirtGraphic", "BodyColors", "CharacterMesh" }
 
@@ -33,6 +32,16 @@ end
 local function smooth(alpha: number): number
 	alpha = math.clamp(alpha, 0, 1)
 	return alpha * alpha * (3 - 2 * alpha)
+end
+
+local function addHumanoid(model: Model): Humanoid
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RequiresNeck = false
+	humanoid.BreakJointsOnDeath = false
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoid.Parent = model
+	return humanoid
 end
 
 local function copyPart(part: BasePart): BasePart?
@@ -132,13 +141,7 @@ local function copyBody(model: Model)
 			copy.Parent = ghost
 		end
 	end
-	local humanoid = Instance.new("Humanoid")
-	humanoid.EvaluateStateMachine = false
-	humanoid.RequiresNeck = false
-	humanoid.BreakJointsOnDeath = false
-	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	humanoid.Parent = ghost
+	addHumanoid(ghost).EvaluateStateMachine = false
 	return ghost, parts
 end
 
@@ -182,6 +185,7 @@ function Launch.new(model: Model, push, direction: Vector3)
 	Ragdoll.SetJoints(body, true, true)
 	Ragdoll.SetPreview(body)
 	body.Parent = workspace
+	Ragdoll.SetBody(addHumanoid(body), true)
 	ghost.Parent = workspace
 	self.bodyRoot.AssemblyLinearVelocity = root.AssemblyLinearVelocity
 	self:Push(push, direction)
@@ -193,7 +197,6 @@ function Launch:Push(push, direction: Vector3)
 	self.isSlam = (push.Up or 0) < 0
 	self.pushSpeed = Vector2.new(push.Forward, push.Up or 0).Magnitude
 	self.pushedAt = self.elapsed
-	self.isFalling = false
 	HitMotion.push({ Root = self.bodyRoot }, {
 		Forward = push.Forward,
 		Up = push.Up,
@@ -231,18 +234,6 @@ function Launch:FindDelay(): number?
 		end
 	end
 	return nil
-end
-
-function Launch:SlowDown(deltaTime: number)
-	local root = self.bodyRoot
-	local velocity = root.AssemblyLinearVelocity
-	if velocity.Y < -FALL_SPEED then
-		self.isFalling = true
-	elseif self.isFalling then
-		local keep = math.exp(-Config.LandedDrag * deltaTime)
-		root.AssemblyLinearVelocity = Vector3.new(velocity.X * keep, velocity.Y, velocity.Z * keep)
-		root.AssemblyAngularVelocity *= keep
-	end
 end
 
 function Launch:Follow(deltaTime: number)
@@ -284,12 +275,18 @@ end
 function Launch:Step(deltaTime: number)
 	if self.IsOver then
 		return
-	elseif not self.root:IsDescendantOf(workspace) or not self.bodyRoot:IsDescendantOf(workspace) then
+	elseif not self.root:IsDescendantOf(workspace) then
 		self:Finish()
 		return
 	end
 	self.elapsed += deltaTime
-	self:SlowDown(deltaTime)
+	if self.seen then
+		self:StandUp(deltaTime)
+		return
+	elseif not self.bodyRoot:IsDescendantOf(workspace) then
+		self:Finish()
+		return
+	end
 	self:Follow(deltaTime)
 	if not self.blendAt then
 		self:TryBlend()
@@ -297,7 +294,12 @@ function Launch:Step(deltaTime: number)
 
 	local alpha = if self.blendAt then smooth((self.elapsed - self.blendAt) / self.blendTime) else 0
 	if alpha >= 1 then
-		self:Finish()
+		if self.isRejected or self.rig:GetAttribute("Limp") ~= true then
+			self:Finish()
+		else
+			self:Rest()
+			self:StandUp(deltaTime)
+		end
 		return
 	end
 	local real = self.root.CFrame
@@ -311,6 +313,44 @@ function Launch:Step(deltaTime: number)
 		local ownPose = if part.Body then own:ToObjectSpace(part.Body.CFrame) else realPose
 		copies[index] = part.Copy
 		frames[index] = frame * ownPose:Lerp(realPose, alpha)
+	end
+	workspace:BulkMoveTo(copies, frames, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+function Launch:Rest()
+	Rivals.showAt(self.model, nil)
+	self.body:Destroy()
+	self.seen = self.root.CFrame
+	self.between = self.seen
+	for _, part in self.parts do
+		part.Pose = self.seen:ToObjectSpace(part.Real.CFrame)
+	end
+end
+
+function Launch:StandUp(deltaTime: number)
+	local real = self.root.CFrame
+	local step = 1 - math.exp(-Config.StandRate * deltaTime)
+	self.between = self.between:Lerp(real, step)
+	self.seen = self.seen:Lerp(self.between, step)
+	if self.rig:GetAttribute("Limp") ~= true then
+		self.upAt = self.upAt or self.elapsed
+		if (real.Position - self.seen.Position).Magnitude > Config.StandGap then
+			self.upAt = math.min(self.upAt, self.elapsed - Config.StandTime)
+		end
+	end
+
+	local alpha = if self.upAt then smooth((self.elapsed - self.upAt - Config.StandTime) / Config.StandFade) else 0
+	if alpha >= 1 then
+		self:Finish()
+		return
+	end
+	local frame = self.seen:Lerp(real, alpha)
+	local copies, frames = table.create(#self.parts), table.create(#self.parts)
+	for index, part in self.parts do
+		local pose = real:ToObjectSpace(part.Real.CFrame)
+		part.Pose = part.Pose:Lerp(pose, step)
+		copies[index] = part.Copy
+		frames[index] = frame * part.Pose:Lerp(pose, alpha)
 	end
 	workspace:BulkMoveTo(copies, frames, Enum.BulkMoveMode.FireCFrameChanged)
 end

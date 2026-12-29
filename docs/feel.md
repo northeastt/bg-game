@@ -63,6 +63,7 @@ Seconds from the start of the swing.
 | Body lean | 0.005 rad per stud/s sideways, up to 0.2 | SB, the limit is ours |
 | Jump height | 7.2, minus 0.72 for each jump within 0.75 s of the last | SB |
 | Jump lock | 2 s once the height drops below 2.5 | SB |
+| Jump speed cap | For 0.12 s after take-off, more than 1.2 times the jump's own speed is cut back to it. Roblox now and then applies a jump twice, which is 4 times the height | Ours |
 
 ## Parkour
 
