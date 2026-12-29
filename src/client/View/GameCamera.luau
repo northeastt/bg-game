@@ -4,10 +4,11 @@ local UserInputService = game:GetService("UserInputService")
 
 local Framework = ReplicatedStorage:WaitForChild("Framework")
 local CameraRules = require(Framework.Rules.CameraRules)
+local Config = require(Framework.Config.View).Camera
 
-local HeadCamera = {}
+local GameCamera = {}
 
-local STEP_NAME = "HeadCamera"
+local STEP_NAME = "GameCamera"
 local FIRST_PERSON_DISTANCE = 1
 
 local function shiftLockView(): CFrame?
@@ -17,16 +18,23 @@ local function shiftLockView(): CFrame?
 	return if isLocked then camera.CFrame else nil
 end
 
-function HeadCamera.attach(character, shake)
-	local humanoid, root = character.Humanoid, character.Root
-	local fromRoot, speed = nil, Vector3.zero
+function GameCamera.start(player: Player)
+	local nearest = player.CameraMinZoomDistance
+	player.CameraMinZoomDistance = Config.StartDistance
+	if not player.Character then
+		player.CharacterAdded:Wait()
+	end
+	task.wait(Config.StartTime)
+	player.CameraMinZoomDistance = nearest
+end
 
-	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value - 1, function(deltaTime)
-		local head = character.Model:FindFirstChild("Head")
-		if head and root.Parent then
-			local target = CameraRules.target(head.Position - root.Position)
-			fromRoot, speed = CameraRules.follow(fromRoot or target, speed, target, deltaTime)
-			humanoid.CameraOffset = CameraRules.toCameraOffset(fromRoot, root.CFrame, shiftLockView()) + shake:Offset()
+function GameCamera.attach(character, shake)
+	local humanoid, root = character.Humanoid, character.Root
+	workspace.CurrentCamera.FieldOfView = Config.FieldOfView
+
+	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Camera.Value - 1, function()
+		if root.Parent then
+			humanoid.CameraOffset = CameraRules.steady(root.CFrame, shiftLockView()) + shake:Offset()
 		end
 	end)
 	character.Cleanup:Add(function()
@@ -35,4 +43,4 @@ function HeadCamera.attach(character, shake)
 	end)
 end
 
-return HeadCamera
+return GameCamera

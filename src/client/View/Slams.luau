@@ -1,4 +1,3 @@
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -12,17 +11,29 @@ local Rivals = require(script.Parent.Parent.Combat.Rivals)
 local Slams = {}
 Slams.__index = Slams
 
-local TAG = "Fighter"
 local PROBE_FROM = Vector3.yAxis * 3
-local PROBE = -Vector3.yAxis * 24
+local PROBE = -Vector3.yAxis * 60
+local MOST_BODIES = 12
+
+local function bodyOf(part: Instance): Model?
+	local model = part:FindFirstAncestorOfClass("Model")
+	while model and not model:FindFirstChildOfClass("Humanoid") do
+		model = model:FindFirstAncestorOfClass("Model")
+	end
+	return model
+end
 
 local function floorUnder(model: Model, position: Vector3): Vector3?
 	local params = MapCast.params(model)
-	if params.FilterType == Enum.RaycastFilterType.Exclude then
-		params:AddToFilter(CollectionService:GetTagged(TAG))
+	for _ = 1, MOST_BODIES do
+		local floor = workspace:Raycast(position + PROBE_FROM, PROBE, params)
+		local body = floor and bodyOf(floor.Instance)
+		if not body then
+			return floor and floor.Position
+		end
+		params:AddToFilter(body)
 	end
-	local floor = workspace:Raycast(position + PROBE_FROM, PROBE, params)
-	return floor and floor.Position
+	return nil
 end
 
 function Slams.follow(move, model: Model, elapsed: number, isGoing: () -> boolean)

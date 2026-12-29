@@ -3,11 +3,11 @@ local PhysicsService = game:GetService("PhysicsService")
 local LimpPose = require(script.Parent.LimpPose)
 local MapCast = require(script.Parent.Parent.Util.MapCast)
 
-local Ragdoll = { PassingGroup = "Passing" }
+local Ragdoll = {}
 
 local GROUP = "Ragdoll"
 local FIGHTER_GROUP = "Fighter"
-local PASSING_GROUP = Ragdoll.PassingGroup
+local PASSING_GROUP = MapCast.PassingGroup
 local LIMP_GROUP = "Limp"
 local PREVIEW_GROUP = "RagdollPreview"
 local RIG_NAME = "RagdollRig"

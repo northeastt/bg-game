@@ -1,8 +1,9 @@
-local MapCast = {}
+local MapCast = { PassingGroup = "Passing" }
 
 function MapCast.params(model: Model): RaycastParams
 	local params = RaycastParams.new()
 	params.RespectCanCollide = true
+	params.CollisionGroup = MapCast.PassingGroup
 
 	local map = workspace:FindFirstChild("Map")
 	if map then

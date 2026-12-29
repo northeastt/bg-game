@@ -21,7 +21,7 @@ Seconds from the start of the swing.
 - The M1 clips have no leg keys, so the walk or run keeps playing on the legs during a swing. The legs still turn with the torso. New M1 clips need their leg keys removed too, and `Bridge` leaves the hips alone.
 - Ulquiorra's uptilt lands at 0.383 s, when his blade arrives; the shared one is 0.3. His downslam lands at 0.2 s (shared: 0.25), with a shorter wind-up. Both bridge out of hit 3, over 0.2 and 0.12 s. The uptilt's wind-up is eased; the strike is his timing.
 - He tried a downslam that hangs in the air and drops with the strike, and had it reverted because it felt weird. Your jump carries on as normal during it.
-- Every downslam bursts on the floor at the moment of the hit: right under whoever it hits, or 2.4 studs in front of you, where the blade comes down, if it misses (`Ground` in the move file). There is no burst if you are hit out of it.
+- Every downslam bursts on the floor at the moment of the hit, even if someone is hit in the air: right under whoever it hits, or 2.4 studs in front of you, where the blade comes down, if it misses (`Ground` in the move file). There is no burst if you are hit out of it.
 - Block and the block reacts have no leg keys, so walking shows. The uptilt, downslam and hit react 3 keep his leg poses.
 - The combo resets after 1.3 s. That is ours: Grand Line uses 1.1 and the other games 1.25 to 1.35.
 - Missing hit 4 locks you for 0.7 s. A miss with the uptilt or the downslam locks you for 0.65 s.
@@ -89,22 +89,19 @@ Seconds from the start of the swing.
 | No correction within | 7° | SB |
 | Turn speed limit | 150°/s sideways, 50°/s up and down | SB |
 
-## Head camera
+## Camera
 
-The camera follows the character's head, so it moves with every swing, dash and knockback. The numbers are under `HeadCamera` in `Config/View.luau`, the code is `src/client/View/HeadCamera.luau`.
+A plain Roblox camera that starts further back, like The Strongest Battlegrounds. The numbers are under `Camera` in `Config/View.luau`, the code is `src/client/View/GameCamera.luau`.
 
 | | Value | What it does |
 |---|---|---|
-| `Speed` | 5 | How fast the camera catches up. It starts and stops softly, and is halfway there after about a third of a second |
-| `Follow` | 1 | 0 = a normal Roblox camera, 1 = follows the head all the way |
-| `Height` | 0.25 | Studs above the middle of the head |
+| `FieldOfView` | 70 | The base view. TSB uses 70 too, and does not change it on hits or dashes |
+| `StartDistance` | 18 | How many studs back you start. Roblox starts at 12.5. In three TSB videos the players sat about 15 to 20 back, so a character is about a sixth of the screen height |
 
-- During the M1 string the camera moves up to 1 stud, on side dashes 1.3. Idle and running barely move it.
-- The first version copied the pace of The Strongest Battlegrounds (a plain ease at 7). He found it shook too much: it chased every swing. This one glides, with a third of the top speed.
-- It eases in world directions, so turning around during a swing does not swing the camera around with the body.
-- Roblox reads `CameraOffset` along the camera in shift lock and along the character otherwise. `CameraRules.toCameraOffset` handles both.
-- First person with shift lock ignores the offset. That is Roblox's own rule.
+- You can still scroll in and out as normal. The start distance is only held for the first second after you join.
+- The camera stays level while you are ragdolled. Roblox's own camera swings around with the body.
+- It does not follow the head. An earlier version did, and he had it removed.
 
 ## Camera shake
 
-Shake only moves the camera. It never rolls it. `ShakeAmount` in `Config/View.luau` scales every shake at once: 0 is off, 1 is the full strength written in the move files. It is 0: he asked for no hit shake, so the camera only follows the head.
+Shake only moves the camera. It never rolls it. `ShakeAmount` in `Config/View.luau` scales every shake at once: 0 is off, 1 is the full strength written in the move files. It is 0: he asked for no hit shake.

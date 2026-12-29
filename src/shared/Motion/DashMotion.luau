@@ -6,7 +6,6 @@ local DashRules = require(Framework.Rules.DashRules)
 local Lunge = require(script.Parent.Lunge)
 local MapCast = require(Framework.Util.MapCast)
 local Mover = require(script.Parent.Mover)
-local Ragdoll = require(script.Parent.Ragdoll)
 local View = require(Framework.Config.View).Dash
 
 local DashMotion = {}
@@ -176,9 +175,7 @@ end
 function DashMotion:VerticalForce(): number
 	local character = self.character
 	local down = -Vector3.yAxis * Config.LedgeProbe
-	local params = MapCast.params(character.Model)
-	params.CollisionGroup = Ragdoll.PassingGroup
-	local ground = workspace:Raycast(character.Root.Position, down, params)
+	local ground = workspace:Raycast(character.Root.Position, down, MapCast.params(character.Model))
 	return if ground then Config.VerticalForce.Ground else Config.VerticalForce.Ledge
 end
 

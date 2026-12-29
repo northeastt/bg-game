@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 
 local Bridge = require(script.View.Bridge)
+local GameCamera = require(script.View.GameCamera)
 local Input = require(script.Input)
 local Onlooker = require(script.View.Onlooker)
 local Preload = require(script.Preload)
@@ -49,6 +50,7 @@ local function startSession(model: Model)
 end
 
 task.spawn(Preload.run)
+task.spawn(GameCamera.start, player)
 Onlooker.start(player)
 Bridge.start()
 player.CharacterAdded:Connect(startSession)

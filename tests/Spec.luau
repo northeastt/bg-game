@@ -285,31 +285,18 @@ return function(Framework)
 	check("shake starts still", ShakeRules.envelope(0, 0.2), 0)
 	check("shake ends still", ShakeRules.envelope(0.2, 0.2), 0)
 
-	local rootFrame = CFrame.new(5, 3, -2) * CFrame.Angles(0.4, 2.1, -0.3)
-	local standingEye = CameraRules.target(Vector3.new(0, 1.5, 0))
-	check("standing camera sits just over the head", standingEye.Y, 1.75, 1e-3)
-	local lunge = CameraRules.target(Vector3.new(1.2, 0.6, -2))
-	local free = CameraRules.toCameraOffset(lunge, rootFrame, nil)
-	check("camera lands on the head", (rootFrame:VectorToWorldSpace(Vector3.new(0, 1.5, 0) + free) - lunge).Magnitude, 0, 1e-3)
+	local eye = Vector3.new(0, 1.5, 0)
+	check("a standing body leaves the camera alone", CameraRules.steady(CFrame.new(5, 3, -2) * CFrame.Angles(0, 2.1, 0)).Magnitude, 0, 1e-3)
+	local tumbling = CFrame.new(5, 3, -2) * CFrame.Angles(2.4, 2.1, -1.3)
+	local free = CameraRules.steady(tumbling)
+	check("a tumbling body does not swing the camera", (tumbling:VectorToWorldSpace(eye + free) - eye).Magnitude, 0, 1e-3)
 	local view = CFrame.Angles(0, -1.3, 0) * CFrame.Angles(-0.5, 0, 0)
-	local locked = CameraRules.toCameraOffset(lunge, rootFrame, view)
-	local shown = rootFrame:VectorToWorldSpace(Vector3.new(0, 1.5, 0))
+	local locked = CameraRules.steady(tumbling, view)
+	local shown = tumbling:VectorToWorldSpace(eye)
 		+ view.RightVector * locked.X
 		+ view.UpVector * locked.Y
 		+ view.LookVector * locked.Z
-	check("shift lock lands on the head too", (shown - lunge).Magnitude, 0, 1e-3)
-	local function glide(steps, seconds)
-		local place, speed, furthest = standingEye, Vector3.zero, 0
-		for _ = 1, steps do
-			place, speed = CameraRules.follow(place, speed, lunge, seconds / steps)
-			furthest = math.max(furthest, (place - standingEye).Magnitude)
-		end
-		return place, furthest
-	end
-	check("camera glides the same at any frame rate", (glide(6, 0.2) - glide(48, 0.2)).Magnitude, 0, 1e-3)
-	local settled, furthest = glide(180, 3)
-	check("camera settles on the head", (settled - lunge).Magnitude, 0, 1e-3)
-	check("camera never swings past the head", furthest <= (lunge - standingEye).Magnitude + 1e-3, true)
+	check("nor in shift lock", (shown - eye).Magnitude, 0, 1e-3)
 
 	local early = { ContactAt = 1, StartedAt = 0.7, By = 2 }
 	local late = { ContactAt = 1.1, StartedAt = 0.6, By = 1 }

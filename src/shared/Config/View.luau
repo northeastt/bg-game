@@ -52,7 +52,7 @@ return table.freeze({
 		StandGap = 3,
 	}),
 
-	HeadCamera = table.freeze({ Follow = 1, Speed = 5, Height = 0.25 }),
+	Camera = table.freeze({ FieldOfView = 70, StartDistance = 18, StartTime = 1 }),
 	ShakeAmount = 0,
 
 	FaceAttackerTime = 0.15,

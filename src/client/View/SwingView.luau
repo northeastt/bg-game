@@ -24,8 +24,12 @@ function SwingView.attach(character, combatant, shake)
 		slam = Slams.follow(swing.Move, character.Model, elapsed, isGoing)
 	end))
 	cleanup:Add(combatant.Attacker.Contact:Connect(function(_, strikes)
-		if slam and strikes[1] and strikes[1].IsHeld then
+		if not slam or not strikes[1] then
+			return
+		elseif strikes[1].IsHeld then
 			slam:Hold()
+		else
+			slam:Burst()
 		end
 	end))
 	cleanup:Add(combatant.Attacker.Released:Connect(function(_, strike)
