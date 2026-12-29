@@ -89,7 +89,6 @@ Client code can also set these on its own fighter: `Rooted`, `NoTurn`, `ForceTur
 | `Combat/Threats` | Knows which swings are about to hit you, so a lost trade shows no false hit |
 | `Combat/History` | Where every fighter was over the last 1.2 s |
 | `Motion/Lunge` | Plays the front dash clips, slows it in front of a target, and times its strike |
-| `Motion/AirMotion` | Hangs you in the air for a downslam's wind-up, then drops you |
 | `client/View/Slams` | Bursts a slam's effect on the ground, on your screen and on everyone else's |
 | `Motion/Body` | Joins a character to its `Combatant`, so swings, blocks, dashes and hits move it |
 | `client/Session` | Builds all of the above for your character, once per spawn |

@@ -4,15 +4,15 @@ local Moves = require(Framework.Moves)
 
 local BridgeTimes = {}
 
-function BridgeTimes.of(kitName: string)
-	local bridges = {}
+function BridgeTimes.of(kitName: string): { [string]: number }
+	local times = {}
 	for _, move in Moves.ByIndex do
 		local id = move.Kit == kitName and move.Bridge and move.Animation and Clips.idOf(kitName, move.Animation)
 		if id then
-			bridges[id] = { Time = move.Bridge, IsOneHanded = move.OneHanded == true }
+			times[id] = move.Bridge
 		end
 	end
-	return bridges
+	return times
 end
 
 return BridgeTimes

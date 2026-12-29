@@ -19,8 +19,6 @@ return table.freeze({
 	GamepadSideBias = 1.5,
 
 	Blend = table.freeze({
-		DashOverAttack = 0.7,
-		AttackOverDash = 0.4,
 		SkillOverDash = 0.01,
 		StopAfter = 0.55,
 		Fade = 0.1,

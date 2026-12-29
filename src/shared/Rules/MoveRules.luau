@@ -65,9 +65,11 @@ function MoveRules.walkSpeed(sprinting: boolean, facing: number, status): number
 	return speed
 end
 
-function MoveRules.canTurn(status): boolean
+function MoveRules.canTurn(status, isCameraLed: boolean?): boolean
 	if status:Has("ForceTurn") then
 		return true
+	elseif status:Has("Lunging") and not isCameraLed then
+		return false
 	end
 	return not status:Has("NoTurn", "Ragdolled")
 end

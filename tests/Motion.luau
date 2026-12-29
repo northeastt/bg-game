@@ -1,13 +1,10 @@
 return function(Framework)
-	local AirRules = require(Framework.Rules.AirRules)
 	local DashRules = require(Framework.Rules.DashRules)
 	local FakeArena = require(script.Parent.FakeArena)(Framework)
 	local Lunge = require(Framework.Motion.Lunge)
-	local Moves = require(Framework.Moves)
 
 	local passed, failures = 0, {}
 	local AHEAD = Vector3.new(0, 0, -1)
-	local TICK = 1 / 60
 	local PINGS = { 0, 0.05, 0.15, 0.25 }
 	local STRIKE = "DashForwardStrike"
 
@@ -97,25 +94,6 @@ return function(Framework)
 			Nearest = nearest,
 		}
 	end
-
-	local slam = Moves.Kit("Ulquiorra").Downslam
-	for _, rising in { 53, 40, 0, -25, -50 } do
-		for _, height in { 1.5, 4, 7.2 } do
-			local up, highest, atHit, landed = height, height, nil, nil
-			local elapsed = 0
-			while not landed and elapsed < 1 do
-				elapsed += TICK
-				up += AirRules.speedAt(slam, rising, elapsed) * TICK
-				highest = math.max(highest, up)
-				atHit = atHit or (elapsed >= slam.Hits[1].At and up)
-				landed = up <= 0 and elapsed
-			end
-			local name = `downslam from {height} studs at {rising} studs/s`
-			check(`{name}: stops rising`, highest - height < 3, highest)
-			check(`{name}: lands with the hit`, landed and landed > 0.1 and landed < 0.4, landed)
-		end
-	end
-	check("downslam: hangs, then drops", math.abs(AirRules.speedAt(slam, 53, slam.Hits[1].At) + slam.Air.Fall) < 0.01, "a slow drop")
 
 	for _, ping in PINGS do
 		for _, distance in { 5, 10, 17, 26, 38 } do

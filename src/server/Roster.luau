@@ -119,6 +119,9 @@ end
 function Roster:Step()
 	for _, entry in self.Entries do
 		self:Record(entry)
+		if entry.Player then
+			Ragdoll.UpdateSolid(entry.Model, entry.Fighter.Status:Has("Dashing"))
+		end
 	end
 end
 

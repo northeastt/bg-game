@@ -1,11 +1,13 @@
 local PhysicsService = game:GetService("PhysicsService")
 
 local LimpPose = require(script.Parent.LimpPose)
+local MapCast = require(script.Parent.Parent.Util.MapCast)
 
-local Ragdoll = {}
+local Ragdoll = { PassingGroup = "Passing" }
 
 local GROUP = "Ragdoll"
 local FIGHTER_GROUP = "Fighter"
+local PASSING_GROUP = Ragdoll.PassingGroup
 local LIMP_GROUP = "Limp"
 local PREVIEW_GROUP = "RagdollPreview"
 local RIG_NAME = "RagdollRig"
@@ -14,6 +16,10 @@ local COLLIDER_PHYSICS = PhysicalProperties.new(1, 0.3, 0, 1, 100)
 local ONE_PIECE = "Body"
 local ONE_PIECE_SCALE = 0.95
 local TIP_SPEED = 3
+local STEADY_TILT = 0.95
+local TOUCH_DEPTH = 0.2
+local GROUND_REACH = 1
+local FLAT_ENOUGH = 0.2
 local LIMB_JOINTS = { "Neck", "Left Shoulder", "Right Shoulder", "Left Hip", "Right Hip" }
 
 local function addAttachment(name: string, frame: CFrame, part: BasePart): Attachment
@@ -96,6 +102,19 @@ local function setGroup(character: Model, group: string)
 	end
 end
 
+local function isInside(character: Model, frame: CFrame, size: Vector3): boolean
+	local params = OverlapParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	params.RespectCanCollide = true
+	for _, part in workspace:GetPartBoundsInBox(frame, size, params) do
+		if part.CollisionGroup == FIGHTER_GROUP then
+			return true
+		end
+	end
+	return false
+end
+
 local function tip(character: Model)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
@@ -104,7 +123,7 @@ local function tip(character: Model)
 end
 
 function Ragdoll.RegisterGroups()
-	for _, group in { GROUP, FIGHTER_GROUP, LIMP_GROUP, PREVIEW_GROUP } do
+	for _, group in { GROUP, FIGHTER_GROUP, PASSING_GROUP, LIMP_GROUP, PREVIEW_GROUP } do
 		if not PhysicsService:IsCollisionGroupRegistered(group) then
 			PhysicsService:RegisterCollisionGroup(group)
 		end
@@ -113,6 +132,9 @@ function Ragdoll.RegisterGroups()
 	PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, true)
 	PhysicsService:CollisionGroupSetCollidable(PREVIEW_GROUP, GROUP, false)
 	PhysicsService:CollisionGroupSetCollidable(PREVIEW_GROUP, FIGHTER_GROUP, false)
+	for _, group in { GROUP, FIGHTER_GROUP, PASSING_GROUP, PREVIEW_GROUP } do
+		PhysicsService:CollisionGroupSetCollidable(PASSING_GROUP, group, false)
+	end
 	for _, group in PhysicsService:GetRegisteredCollisionGroups() do
 		PhysicsService:CollisionGroupSetCollidable(LIMP_GROUP, group.name, false)
 	end
@@ -161,8 +183,7 @@ function Ragdoll.SetJoints(character: Model, isLimp: boolean, ownsBody: boolean?
 	if isLimp and not rig:GetAttribute("Limp") and onePieceOf(character) then
 		tip(character)
 	end
-	rig:SetAttribute("Limp", isLimp)
-	setGroup(character, if isLimp then LIMP_GROUP else FIGHTER_GROUP)
+	setGroup(character, if isLimp then LIMP_GROUP else PASSING_GROUP)
 	for _, item in rig:GetChildren() do
 		if item:IsA("BallSocketConstraint") then
 			local motor = torso:FindFirstChild(item.Name)
@@ -174,6 +195,58 @@ function Ragdoll.SetJoints(character: Model, isLimp: boolean, ownsBody: boolean?
 			item.CanCollide = isLimp
 		end
 	end
+	rig:SetAttribute("Limp", isLimp)
+end
+
+function Ragdoll.IsLimp(character: Model): boolean
+	local rig = character:FindFirstChild(RIG_NAME)
+	return rig ~= nil and rig:GetAttribute("Limp") == true
+end
+
+function Ragdoll.UpdateSolid(character: Model, isDashing: boolean)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local torso = character:FindFirstChild("Torso") :: BasePart?
+	if not root or not torso or torso.CollisionGroup == LIMP_GROUP then
+		return
+	end
+
+	local wasSolid = torso.CollisionGroup == FIGHTER_GROUP
+	local isSolid = not isDashing and root.CFrame.UpVector.Y >= STEADY_TILT
+	if isSolid and wasSolid then
+		isSolid = not isInside(character, torso.CFrame, torso.Size - Vector3.one * TOUCH_DEPTH * 2)
+	elseif isSolid then
+		isSolid = not isInside(character, root.CFrame, root.Size) and not isInside(character, torso.CFrame, torso.Size)
+	end
+	if isSolid ~= wasSolid then
+		setGroup(character, if isSolid then FIGHTER_GROUP else PASSING_GROUP)
+	end
+end
+
+function Ragdoll.Stand(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local leg = character:FindFirstChild("Left Leg") :: BasePart?
+	if not root or not humanoid or not leg then
+		return
+	end
+
+	local height = humanoid.HipHeight + leg.Size.Y + root.Size.Y / 2
+	local params = MapCast.params(character)
+	params.CollisionGroup = PASSING_GROUP
+	local position = root.Position
+	local above = position + Vector3.yAxis * GROUND_REACH
+	local ground = workspace:Raycast(above, -Vector3.yAxis * (GROUND_REACH + height), params)
+	if ground then
+		position = Vector3.new(position.X, ground.Position.Y + height, position.Z)
+		root.AssemblyLinearVelocity *= Vector3.new(1, 0, 1)
+	end
+
+	local look = Vector3.yAxis:Cross(root.CFrame.RightVector)
+	if look.Magnitude < FLAT_ENOUGH then
+		look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	end
+	root.CFrame = CFrame.lookAlong(position, look)
+	root.AssemblyAngularVelocity = Vector3.zero
 end
 
 function Ragdoll.SetPreview(character: Model)

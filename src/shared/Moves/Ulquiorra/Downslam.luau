@@ -1,6 +1,5 @@
 return {
-	Bridge = 0.15,
-	OneHanded = true,
+	Bridge = 0.12,
 	Whoosh = { Lead = 0.05 },
 	Length = 0.7,
 	Hits = {

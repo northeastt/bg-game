@@ -6,14 +6,16 @@ local DashRules = require(Framework.Rules.DashRules)
 local Lunge = require(script.Parent.Lunge)
 local MapCast = require(Framework.Util.MapCast)
 local Mover = require(script.Parent.Mover)
+local Ragdoll = require(script.Parent.Ragdoll)
 local View = require(Framework.Config.View).Dash
 
 local DashMotion = {}
 DashMotion.__index = DashMotion
 
 local STRIKES = { Hit = true, Blocked = true }
+local ALIGNED = 0.999
 
-function DashMotion.attach(character, combatant, headingFor: (direction: string) -> Vector3)
+function DashMotion.attach(character, combatant, headingFor: (direction: string, current: Vector3?) -> Vector3)
 	local self = setmetatable({
 		character = character,
 		headingFor = headingFor,
@@ -30,9 +32,7 @@ function DashMotion.attach(character, combatant, headingFor: (direction: string)
 		end
 	end))
 	character.Cleanup:Add(character.Status.Added:Connect(function(name)
-		if name == "Attacking" then
-			self:Blend(Config.Blend.AttackOverDash)
-		elseif name == "Skill" then
+		if name == "Skill" then
 			self:Blend(Config.Blend.SkillOverDash)
 		end
 	end))
@@ -49,13 +49,17 @@ function DashMotion:Start(dash)
 	local status = character.Status
 	local direction = dash.Direction
 	local duration = Config.Actions[dash.Action].Duration
-	local isOverAttack = status:Has("Attacking")
+	local isLunge = direction == "Forward"
 
 	status:Add("NoLean", duration, nil, dash.Id)
 	status:Add("NoParkour", Config.NoParkourTime, nil, dash.Id)
 	status:Add("QuietJump", Config.QuietJumpTime, nil, dash.Id)
 
-	local run = { Direction = direction, StartedAt = os.clock() }
+	local run = { Id = dash.Id, Direction = direction, StartedAt = os.clock() }
+	if isLunge then
+		status:Add("Lunging", duration, nil, dash.Id)
+		self:Face(self:Steer(run))
+	end
 	run.mover = Mover.Start(character.Root, {
 		Velocity = self:VelocityOf(run),
 		Force = Vector3.new(Config.HorizontalForce, self:VerticalForce(), Config.HorizontalForce),
@@ -71,18 +75,27 @@ function DashMotion:Start(dash)
 	end)
 	self.run = run
 	self:PlayClips(run)
-	if isOverAttack then
-		self:Blend(Config.Blend.DashOverAttack)
-	end
 end
 
 function DashMotion:VelocityOf(run): Vector3
-	local heading = self.headingFor(run.Direction)
 	local elapsed = os.clock() - run.StartedAt
 	if run.Direction == "Forward" then
+		local heading = self:Steer(run)
 		return heading * self.lunge:SpeedAt(heading, elapsed)
 	end
-	return heading * DashRules.speedAt(run.Direction, elapsed)
+	return self.headingFor(run.Direction) * DashRules.speedAt(run.Direction, elapsed)
+end
+
+function DashMotion:Steer(run): Vector3
+	run.Heading = self.headingFor(run.Direction, run.Heading)
+	return run.Heading
+end
+
+function DashMotion:Face(heading: Vector3)
+	local root = self.character.Root
+	if self.character:FlatLook():Dot(heading) < ALIGNED then
+		root.CFrame = CFrame.lookAlong(root.Position, heading)
+	end
 end
 
 function DashMotion:PlayClips(run)
@@ -128,6 +141,7 @@ function DashMotion:Stop(hasLanded: boolean?)
 		root.AssemblyLinearVelocity *= Vector3.yAxis
 	end
 	if run.Direction == "Forward" then
+		self.character.Status:Undo(run.Id, "Lunging")
 		self.lunge:Finish(isEarly and not hasLanded)
 	elseif isEarly and run.Track then
 		run.Track:Stop(View.Fade)
@@ -162,7 +176,9 @@ end
 function DashMotion:VerticalForce(): number
 	local character = self.character
 	local down = -Vector3.yAxis * Config.LedgeProbe
-	local ground = workspace:Raycast(character.Root.Position, down, MapCast.params(character.Model))
+	local params = MapCast.params(character.Model)
+	params.CollisionGroup = Ragdoll.PassingGroup
+	local ground = workspace:Raycast(character.Root.Position, down, params)
 	return if ground then Config.VerticalForce.Ground else Config.VerticalForce.Ledge
 end
 

@@ -10,6 +10,10 @@ local function isMouseLocked(): boolean
 	return UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
 end
 
+function Facing.isCameraLed(): boolean
+	return settings.RotationType == Enum.RotationType.CameraRelative
+end
+
 function Facing.Hold(): () -> ()
 	holds += 1
 	settings.RotationType = Enum.RotationType.CameraRelative

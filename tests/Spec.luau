@@ -82,6 +82,16 @@ return function(Framework)
 	check("front dash ends near 22", DashRules.speedAt("Forward", 0.653), 22.1, 0.1)
 	check("back dash settles at 10", DashRules.speedAt("Back", 0.6), 10, 1e-3)
 
+	local NORTH, EAST, SOUTH = Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(0, 0, 1)
+	check("front dash starts where you walk", DashRules.aim(nil, NORTH, EAST), EAST)
+	check("front dash starts where you look when still", DashRules.aim(nil, NORTH, Vector3.zero), NORTH)
+	check("walking sideways does not bend a front dash", DashRules.aim(NORTH, NORTH, EAST), NORTH)
+	check("walking back does not reverse a front dash", DashRules.aim(NORTH, NORTH, SOUTH), NORTH)
+	check("shift lock aims a front dash", DashRules.aim(NORTH, NORTH, SOUTH, EAST), EAST)
+	check("a front dash cannot be turned", MoveRules.canTurn(statusWith("Lunging")), false)
+	check("the camera can turn a front dash", MoveRules.canTurn(statusWith("Lunging"), true), true)
+	check("free to turn otherwise", MoveRules.canTurn(statusWith()), true)
+
 	check("free side dash", dashResult("Left"), "yes")
 	check("side dash on cooldown", dashResult("Left", "SideDashCooldown"), "SideDashCooldown")
 	check("side dash during block", dashResult("Left", "Blocking"), "yes")
@@ -307,6 +317,147 @@ return function(Framework)
 	check("not the earlier press", Exchange.comesFirst(late, early), false)
 	local tied = { ContactAt = 1, StartedAt = 0.8, By = 1 }
 	check("a tie goes to the earlier press", Exchange.comesFirst(early, tied), true)
+
+	local Cleanup = require(Framework.Util.Cleanup)
+	local DashConfig = require(Framework.Config.Dash)
+	local HitMotion = require(Framework.Motion.HitMotion)
+	local Ragdoll = require(Framework.Motion.Ragdoll)
+	local Signal = require(Framework.Packages.Signal)
+	local stage = Instance.new("Folder")
+	stage.Name = "CollideCheck"
+	stage.Parent = workspace
+	local stageAt = Vector3.new(4000, 500, -4000)
+
+	local function block(name: string, size: Vector3, parent: Instance, isSolid: boolean)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.CanCollide = isSolid
+		part.Parent = parent
+		return part
+	end
+
+	local function bodyAt(position: Vector3)
+		local model = Instance.new("Model")
+		local root = block("HumanoidRootPart", Vector3.new(2, 2, 1), model, false)
+		root.CFrame = CFrame.new(position)
+		local torso = block("Torso", Vector3.new(2, 2, 1), model, true)
+		local function join(name: string, from: BasePart, to: BasePart, offset: Vector3)
+			to.CFrame = from.CFrame + offset
+			local motor = Instance.new("Motor6D")
+			motor.Name = name
+			motor.Part0 = from
+			motor.Part1 = to
+			motor.C0 = CFrame.new(offset)
+			motor.Parent = from
+		end
+		join("RootJoint", root, torso, Vector3.zero)
+		join("Neck", torso, block("Head", Vector3.new(2, 1, 1), model, true), Vector3.yAxis * 1.5)
+		for index, side in { "Left", "Right" } do
+			local limb = Vector3.new(1, 2, 1)
+			local across = Vector3.xAxis * (index * 2 - 3)
+			join(`{side} Shoulder`, torso, block(`{side} Arm`, limb, model, false), across * 1.5)
+			join(`{side} Hip`, torso, block(`{side} Leg`, limb, model, false), across * 0.5 - Vector3.yAxis * 2)
+		end
+		local humanoid = Instance.new("Humanoid")
+		humanoid.Parent = model
+		model.Parent = stage
+		Ragdoll.Build(model)
+		local character = {
+			Model = model,
+			Humanoid = humanoid,
+			Root = root,
+			Status = StatusSet.new(clock),
+			Cleanup = Cleanup.new(),
+			Clips = { Play = function() end, Stop = function() end },
+		}
+		HitMotion.attach(character, { Struck = Signal.new() })
+		return character, torso
+	end
+
+	local function isSolid(character): boolean
+		HitMotion.settle(character)
+		return character.Model.Torso.CollisionGroup == "Fighter"
+	end
+
+	local function isLimp(model: Model): boolean
+		return not model.Torso.Neck.Enabled or model.RagdollRig.Torso.CanCollide or model.RagdollRig.Neck.Enabled
+	end
+
+	now = 0
+	local floor = block("Floor", Vector3.new(60, 1, 60), stage, true)
+	floor.CFrame = CFrame.new(stageAt - Vector3.yAxis * 0.5)
+	local evader, evaderTorso = bodyAt(stageAt + Vector3.yAxis * 3)
+	check("a standing fighter is solid", isSolid(evader), true)
+	evader.Status:Add("Ragdolled", 3)
+	check("a ragdoll goes limp", isLimp(evader.Model), true)
+	evader.Root.CFrame = CFrame.new(stageAt + Vector3.yAxis * 0.45) * CFrame.Angles(math.pi / 2, 0, 0)
+	evader.Root.AssemblyAngularVelocity = Vector3.new(9, 2, 0)
+	DashRules.start({ Status = evader.Status }, "Evasive", now, 1)
+	check("an evasive ends the ragdoll", isLimp(evader.Model), false)
+	check("an evasive stands the body up", evader.Root.CFrame.UpVector.Y, 1, 1e-3)
+	check("an evasive clears the floor", evaderTorso.Position.Y - 1 - stageAt.Y, 2, 1e-2)
+	check("an evasive brings the limbs along", (evader.Model["Left Leg"].Position - evaderTorso.Position).Magnitude, 2.062, 1e-2)
+	check("an evasive stops the spin", evader.Root.AssemblyAngularVelocity.Magnitude, 0, 1e-3)
+	check("an evasive passes through fighters", isSolid(evader), false)
+	Ragdoll.SetJoints(evader.Model, true)
+	HitMotion.settle(evader)
+	check("a late limp from the server is undone", isLimp(evader.Model), false)
+	now = 0.48
+	evader.Status:Step()
+	check("solid again after the dash", isSolid(evader), true)
+
+	local rival = bodyAt(stageAt + Vector3.new(1.95, 3, 0))
+	check("leaning on a fighter keeps both solid", isSolid(rival) and isSolid(evader), true)
+	rival.Root.CFrame = evader.Root.CFrame + Vector3.xAxis
+	check("a fighter inside another stops pushing", isSolid(rival), false)
+	check("the other one stays solid", isSolid(evader), true)
+	rival.Root.CFrame = evader.Root.CFrame + Vector3.xAxis * 1.9
+	check("still not solid while they touch", isSolid(rival), false)
+	rival.Root.CFrame = evader.Root.CFrame + Vector3.xAxis * 2.1
+	check("solid once they are apart", isSolid(rival), true)
+
+	rival.Status:Add("Ragdolled", 1)
+	rival.Root.CFrame = CFrame.new(evader.Root.Position - Vector3.yAxis * 2.5) * CFrame.Angles(math.pi / 2, 0, 0)
+	now = 1.5
+	rival.Status:Step()
+	check("getting up under a fighter does not lift them", isSolid(rival), false)
+	rival.Root.CFrame = evader.Root.CFrame
+	check("nor does standing up inside them", isSolid(rival), false)
+	check("and the fighter above stays solid", isSolid(evader), true)
+	rival.Root.CFrame = CFrame.new(stageAt + Vector3.new(10, 3, 0))
+	check("a dummy is solid again once it stands clear", isSolid(rival), true)
+
+	local function lunge(isSlowed: boolean): number
+		local reach = 0
+		evader.Status:Add("Dashing", DashConfig.Kinds.Forward.Duration)
+		for step = 0, DashConfig.Kinds.Forward.Duration * 60 do
+			local gap = 10 - reach
+			local speed = DashRules.speedAt("Forward", step / 60)
+			reach += (if isSlowed then DashRules.approach(speed, gap) else speed) / 60
+			evader.Root.CFrame = rival.Root.CFrame - Vector3.xAxis * (10 - reach)
+			check("never solid during a front dash", isSolid(evader), false)
+		end
+		now += 1
+		evader.Status:Step()
+		return 10 - reach
+	end
+	within("a front dash stops in front of its target", lunge(true), 2.2, 3.5)
+	check("and is solid at once", isSolid(evader), true)
+	check("without touching the target", isSolid(rival), true)
+	lunge(false)
+	evader.Root.CFrame = rival.Root.CFrame - Vector3.xAxis * 0.5
+	check("a front dash that ends inside someone is not pushed out", isSolid(evader), false)
+	evader.Root.CFrame = rival.Root.CFrame - Vector3.xAxis * 3
+	check("it turns solid after walking clear", isSolid(evader), true)
+
+	rival.Humanoid.Health = 0
+	Ragdoll.SetJoints(rival.Model, true)
+	HitMotion.settle(rival)
+	check("a dead body stays limp", isLimp(rival.Model), true)
+	evader.Cleanup:Run()
+	rival.Cleanup:Run()
+	stage:Destroy()
 
 	return passed, failures
 end

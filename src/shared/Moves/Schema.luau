@@ -12,7 +12,6 @@ local PUSH = {
 	Tip = "number?",
 }
 
-local AIR = { Lead = "number", Fall = "number" }
 local GROUND = { Effect = "string", Ahead = "number" }
 
 local HIT = {
@@ -57,9 +56,6 @@ local MOVE = {
 	Animation = "string?",
 	Blend = "number?",
 	Bridge = "number?",
-	OneHanded = "boolean?",
-	Settle = "number?",
-	Air = { Optional = AIR },
 	Ground = { Optional = GROUND },
 	Whoosh = { Optional = { Sound = "string", Lead = "number" } },
 	Hits = { List = HIT },

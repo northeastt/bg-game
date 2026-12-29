@@ -51,6 +51,15 @@ function HitMotion.push(character, push, direction: Vector3)
 	end)
 end
 
+function HitMotion.settle(character)
+	local model, status = character.Model, character.Status
+	local isUp = character.Humanoid.Health > 0 and not status:Has("Ragdolled")
+	if isUp and RunService:IsClient() and Ragdoll.IsLimp(model) then
+		Ragdoll.SetJoints(model, false, true)
+	end
+	Ragdoll.UpdateSolid(model, status:Has("Dashing"))
+end
+
 local function followRagdoll(character)
 	local function setLimp(isLimp: boolean)
 		Ragdoll.SetJoints(character.Model, isLimp, true)
@@ -64,10 +73,15 @@ local function followRagdoll(character)
 	character.Cleanup:Add(character.Status.Removed:Connect(function(name)
 		if name == "Ragdolled" then
 			setLimp(false)
-			if not character.Status:Has("Dashing") then
+			if character.Status:Has("Dashing") then
+				Ragdoll.Stand(character.Model)
+			else
 				character.Clips:Play("Getup", View.Getup)
 			end
 		end
+	end))
+	character.Cleanup:Add(RunService.PreSimulation:Connect(function()
+		HitMotion.settle(character)
 	end))
 end
 

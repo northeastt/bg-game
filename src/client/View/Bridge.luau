@@ -16,7 +16,7 @@ local HOLD_UNTIL = 0.4
 local STALE = 1e-3
 local MAX_TURN = 14
 local MAX_SHIFT = 14
-local PRIORITY = Enum.AnimationPriority.Action2
+local PRIORITY = Enum.AnimationPriority.Action3
 local LEAD, FOLLOW = "Right Shoulder", "Left Shoulder"
 local HIPS = { ["Right Hip"] = true, ["Left Hip"] = true }
 
@@ -92,14 +92,14 @@ function Bridge.remember(history, deltaTime: number)
 	end
 end
 
-function Bridge.new(model: Model, track: AnimationTrack, length: number, history, isOneHanded: boolean?)
+function Bridge.new(model: Model, track: AnimationTrack, length: number, history)
 	local torso = model:FindFirstChild("Torso")
 	local self = setmetatable({
 		track = track,
 		length = length,
 		priority = track.Priority,
 		lead = torso and torso:FindFirstChild(LEAD),
-		follow = if isOneHanded then nil else torso and torso:FindFirstChild(FOLLOW),
+		follow = torso and torso:FindFirstChild(FOLLOW),
 		from = {},
 		before = if history then table.clone(history.before) else {},
 		beforeTime = if history then history.deltaTime else 0,
@@ -196,16 +196,16 @@ local function watch(model: Model)
 	if not animator or not Moves.Has(kitName) then
 		return
 	end
-	local bridges = BridgeTimes.of(kitName :: string)
-	if not next(bridges) then
+	local lengths = BridgeTimes.of(kitName :: string)
+	if not next(lengths) then
 		return
 	end
 	histories[model] = Bridge.history(model)
 	animator.AnimationPlayed:Connect(function(track)
-		local bridge = track.Animation and bridges[track.Animation.AnimationId]
-		if bridge then
+		local length = track.Animation and lengths[track.Animation.AnimationId]
+		if length then
 			finish(model)
-			running[model] = Bridge.new(model, track, bridge.Time, histories[model], bridge.IsOneHanded)
+			running[model] = Bridge.new(model, track, length, histories[model])
 		end
 	end)
 	model.Destroying:Once(function()

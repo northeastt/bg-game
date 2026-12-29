@@ -65,8 +65,8 @@ function Session.new(model: Model, input)
 	local dashInput
 	local character = Body.new(model, combatant, {
 		Now = serverTime,
-		HeadingFor = function(direction)
-			return dashInput:HeadingFor(direction)
+		HeadingFor = function(direction, current)
+			return dashInput:HeadingFor(direction, current)
 		end,
 	})
 	local locomotion = Locomotion.new(character, combatant.Fighter)

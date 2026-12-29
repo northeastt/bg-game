@@ -5,6 +5,7 @@ local Clips = {}
 Clips.__index = Clips
 
 local DEFAULT = "Default"
+local LEAST_STOP = 0.01
 
 function Clips.idOf(style: string, name: string): string?
 	local styled = Animations[style]
@@ -63,7 +64,7 @@ end
 function Clips:Stop(name: string, fade: number?)
 	local track = self.tracks[name]
 	if track then
-		track:Stop(fade or 0.1)
+		track:Stop(math.max(fade or 0.1, LEAST_STOP))
 	end
 end
 

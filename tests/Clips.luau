@@ -69,7 +69,7 @@ return function(Framework)
 		check(`{kitName} bridges`, worked, tostring(times))
 		for _, move in if worked then Moves.Kit(kitName).Attack else {} do
 			local id = Clips.idOf(kitName, move.Animation)
-			check(`{kitName} {move.Name} bridge`, not id or (times[id] and times[id].Time) == move.Bridge, "is not used")
+			check(`{kitName} {move.Name} bridge`, not id or times[id] == move.Bridge, "is not used")
 		end
 	end
 

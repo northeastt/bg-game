@@ -108,7 +108,7 @@ Run this in Studio's command bar. It takes a few seconds and does not start the 
 require(game.ServerStorage.Tests:Clone())()
 ```
 
-`Spec` checks the rules and compares each character's M1 numbers with the feel targets. `Fights` runs two to four simulated players through strings, trades, blocks, dashes, evasives, lag spikes and cheating attempts. `Clips` loads every animation and compares its events with the move files. `Motion` checks where downslams land and how front dashes end at different ranges and pings.
+`Spec` checks the rules and compares each character's M1 numbers with the feel targets. `Fights` runs two to four simulated players through strings, trades, blocks, dashes, evasives, lag spikes and cheating attempts. `Clips` loads every animation and compares its events with the move files. `Motion` checks how front dashes end at different ranges and pings.
 
 ## Not included yet
 

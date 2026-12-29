@@ -8,6 +8,7 @@ local JumpFatigue = require(Framework.Rules.JumpFatigue)
 local Mover = require(Framework.Motion.Mover)
 local MoveRules = require(Framework.Rules.MoveRules)
 local Signal = require(Framework.Packages.Signal)
+local Facing = require(script.Parent.Facing)
 
 local Locomotion = {}
 Locomotion.__index = Locomotion
@@ -83,7 +84,7 @@ function Locomotion:Step(deltaTime: number)
 
 	local facing = moveDirection:Dot(root.CFrame.LookVector)
 	set(humanoid, "WalkSpeed", MoveRules.walkSpeed(self.Sprinting, facing, status))
-	set(humanoid, "AutoRotate", MoveRules.canTurn(status))
+	set(humanoid, "AutoRotate", MoveRules.canTurn(status, Facing.isCameraLed()))
 	self:SetCanJump((Gate.check(self.fighter, "Jump", workspace:GetServerTimeNow())))
 
 	local isMoving = moveDirection.Magnitude > 0 or flatSpeed > MOVING_SPEED

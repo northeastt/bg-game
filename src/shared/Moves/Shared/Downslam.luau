@@ -3,9 +3,7 @@ return {
 	Length = 0.75,
 	Endlag = { Whiff = 0.65, Hit = 0.5 },
 	Animation = "Downslam",
-	Settle = 0.2,
-	Air = { Lead = 0.05, Fall = 60 },
-	Ground = { Effect = "Downslam", Ahead = 4.8 },
+	Ground = { Effect = "Downslam", Ahead = 2.4 },
 	Whoosh = { Sound = "SwingDownslam", Lead = 0.056 },
 	Hits = {
 		{

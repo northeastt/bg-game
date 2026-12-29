@@ -13,7 +13,7 @@ function SwingView.attach(character, combatant, shake)
 	local style = combatant.Fighter.Kit.Name
 	local cleanup = character.Cleanup
 	local root = character.Root
-	local burst = function() end
+	local slam = nil
 
 	cleanup:Add(combatant.Attacker.Started:Connect(function(swing)
 		local elapsed = workspace:GetServerTimeNow() - swing.StartedAt
@@ -21,14 +21,16 @@ function SwingView.attach(character, combatant, shake)
 			return not swing.IsOver
 		end
 		Sounds.whoosh(swing.Move, root, elapsed, isGoing)
-		burst = Slams.follow(swing.Move, character.Model, elapsed, isGoing)
+		slam = Slams.follow(swing.Move, character.Model, elapsed, isGoing)
 	end))
 	cleanup:Add(combatant.Attacker.Contact:Connect(function(_, strikes)
-		for _, strike in strikes do
-			if strike.Guess == "Hit" and not strike.IsHeld then
-				burst()
-				return
-			end
+		if slam and strikes[1] and strikes[1].IsHeld then
+			slam:Hold()
+		end
+	end))
+	cleanup:Add(combatant.Attacker.Released:Connect(function(_, strike)
+		if slam and strike.Outcome == "Hit" then
+			slam:Burst()
 		end
 	end))
 	cleanup:Add(combatant.Guard.Raised:Connect(function()
