@@ -62,6 +62,11 @@ return table.freeze({
 			EndSpeed = 22,
 			KeepPerFrame = 0.95,
 			FacesCamera = false,
+			Approach = table.freeze({
+				Box = table.freeze({ Size = Vector3.new(7, 5, 16), Offset = Vector3.new(0, -0.5, -9) }),
+				Gap = 2.5,
+				Time = 0.13,
+			}),
 		}),
 		Back = table.freeze({
 			Curve = "Falloff",

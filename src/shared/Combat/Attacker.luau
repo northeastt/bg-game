@@ -210,6 +210,16 @@ function Attacker:Reach(swing, index: number)
 	return strikes
 end
 
+function Attacker:TargetsIn(hit, box, position: Vector3, look: Vector3)
+	local targets = {}
+	for _, other in self.world.Others() do
+		if HitBox.contains(position, look, box, other.Position) and CONNECTS[Verdict.of(hit, position, other)] then
+			table.insert(targets, other)
+		end
+	end
+	return targets
+end
+
 function Attacker:Resolve(swing, index: number, contactAt: number, strikes)
 	local before = swing.Outcome
 	local hit = swing.Move.Hits[index]

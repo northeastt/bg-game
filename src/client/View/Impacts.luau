@@ -11,7 +11,7 @@ local Sounds = require(script.Parent.Sounds)
 local Impacts = {}
 
 local BLOCK_SOUNDS = 4
-local BLOCK_DISTANCE = 1.75
+local BLADE = CFrame.new(0.234, 0.452, -1.387)
 
 local function rootOf(model: Model?): BasePart?
 	return model and model:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -27,7 +27,7 @@ function Impacts.show(attacker: Model?, target: Model, hit, outcome: string)
 	local toAttacker = if from then HitBox.flat(from.Position - position) else root.CFrame.LookVector
 
 	if outcome == "Blocked" then
-		Effects.play("Block", CFrame.lookAlong(position + toAttacker * BLOCK_DISTANCE, toAttacker))
+		Effects.play("Block", CFrame.lookAlong(position, HitBox.flat(root.CFrame.LookVector)) * BLADE)
 		Sounds.play("BlockHit" .. math.random(BLOCK_SOUNDS), target:GetAttribute("Kit"), root)
 	elseif outcome == "Hit" then
 		DamageNumbers.show(position, hit.Damage)

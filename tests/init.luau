@@ -1,6 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local SUITES = { "Spec", "Fights", "Clips" }
+local SUITES = { "Spec", "Fights", "Clips", "Motion" }
 local SHARED_ONLY = "Plain"
 
 return function()

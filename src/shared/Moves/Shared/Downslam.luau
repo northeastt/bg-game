@@ -3,6 +3,9 @@ return {
 	Length = 0.75,
 	Endlag = { Whiff = 0.65, Hit = 0.5 },
 	Animation = "Downslam",
+	Settle = 0.2,
+	Air = { Lead = 0.05, Fall = 60 },
+	Ground = { Effect = "Downslam", Ahead = 4.8 },
 	Whoosh = { Sound = "SwingDownslam", Lead = 0.056 },
 	Hits = {
 		{
@@ -11,7 +14,6 @@ return {
 			Push = { Forward = 2, Up = -60, Time = 0.12, Force = 220000, Tip = 9 },
 			Shake = { Strength = 0.65, Time = 0.17 },
 			Unblockable = true,
-			Effect = "Downslam",
 			Sound = "HitDownslam",
 		},
 	},

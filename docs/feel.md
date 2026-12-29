@@ -19,7 +19,10 @@ Seconds from the start of the swing.
 - All four clips are retimed copies of his originals with the same poses. Each wind-up starts from still and builds up, the slash is spread over about 10 frames, and the follow-through keeps slowing down until the next swing instead of stopping. The originals are 118195595219296, 128338005066493, 105500576847683 and 94794537919629.
 - `Blend` in a move file is how long the last clip fades into it. `Bridge` replaces that fade: the clip starts at once, and the leftover difference from the old pose eases out. It also keeps the speed the body and sword already had, so nothing stops for a frame when the next swing starts. The left arm is worked out from the sword arm so both hands stay together. Ulquiorra blends into hit 1 over 0.13 s, and bridges into hits 2 to 4 over 0.22, 0.2 and 0.24 s. A plain fade into hit 3 flips the sword from 0.075 s, and fades into 2 and 4 jump when a frame is late. The code is `src/client/View/Bridge.luau`; it only changes how the character looks on each screen.
 - The M1 clips have no leg keys, so the walk or run keeps playing on the legs during a swing. The legs still turn with the torso. New M1 clips need their leg keys removed too, and `Bridge` leaves the hips alone.
-- Ulquiorra's uptilt lands at 0.383 s, when his blade arrives; the shared one is 0.3. His downslam lands at 0.2 s (shared: 0.25), with a shorter wind-up. Both bridge out of hit 3, over 0.2 and 0.12 s. The uptilt's wind-up is eased; the strike is his timing.
+- Ulquiorra's uptilt lands at 0.383 s, when his blade arrives; the shared one is 0.3. His downslam lands at 0.2 s (shared: 0.25), with a shorter wind-up. Both bridge out of hit 3, over 0.2 and 0.15 s. The uptilt's wind-up is eased; the strike is his timing.
+- During the downslam's wind-up you hang in the air: your rise eases to zero, then you drop at 60 studs/s with the strike (`Air` in the move file). You land at 0.23 to 0.28 s however late in the jump you pressed. Before, you could still be 6 studs up when the sword was already down.
+- The downslam is swung with one hand, so `OneHanded` stops `Bridge` from pulling the left arm to the sword. `Settle` fades the last 0.2 s of the clip, so the pose does not hang around after you can move.
+- Every downslam bursts on the ground 4.8 studs in front of you (`Ground` in the move file): at the hit if it lands, or when your feet touch down if it misses. There is no burst if you are hit out of it.
 - Block and the block reacts have no leg keys, so walking shows. The uptilt, downslam and hit react 3 keep his leg poses.
 - The combo resets after 1.3 s. That is ours: Grand Line uses 1.1 and the other games 1.25 to 1.35.
 - Missing hit 4 locks you for 0.7 s. A miss with the uptilt or the downslam locks you for 0.65 s.
@@ -39,6 +42,8 @@ Seconds from the start of the swing.
 - A diagonal counts as a side dash. No input counts as forward.
 - Attacking never changes dash speed. Only the dash clip's weight changes.
 - The front dash strike can land from 0.325 to 0.588 s. If the target was within 17.5 studs when you dashed, they tumble and are stunned for 1.42 s.
+- The front dash has three clips: a startup (0.25 s), a loop, and a strike whose blade arrives at 0.083 s. The strike starts just before the hit is expected, so the blade is in front one frame before contact. If nobody is there it swings at the end of the window, so a miss always looks like a miss.
+- The front dash slows down for a target right in front of it and stops about 2.5 studs short, so close dashes do not run past them before the hit opens at 0.325 s (`Approach` in `Config/Dash.luau`). It never steers, and it ignores anyone the dash could not hit.
 - Jump cancels a front dash.
 - A back dash and a front dash have to wait for the M1's contact. A side dash does not.
 

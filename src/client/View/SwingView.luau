@@ -4,6 +4,7 @@ local Framework = ReplicatedStorage:WaitForChild("Framework")
 local View = require(Framework.Config.View)
 
 local Effects = require(script.Parent.Effects)
+local Slams = require(script.Parent.Slams)
 local Sounds = require(script.Parent.Sounds)
 
 local SwingView = {}
@@ -12,12 +13,23 @@ function SwingView.attach(character, combatant, shake)
 	local style = combatant.Fighter.Kit.Name
 	local cleanup = character.Cleanup
 	local root = character.Root
+	local burst = function() end
 
 	cleanup:Add(combatant.Attacker.Started:Connect(function(swing)
 		local elapsed = workspace:GetServerTimeNow() - swing.StartedAt
-		Sounds.whoosh(swing.Move, root, elapsed, function()
+		local function isGoing()
 			return not swing.IsOver
-		end)
+		end
+		Sounds.whoosh(swing.Move, root, elapsed, isGoing)
+		burst = Slams.follow(swing.Move, character.Model, elapsed, isGoing)
+	end))
+	cleanup:Add(combatant.Attacker.Contact:Connect(function(_, strikes)
+		for _, strike in strikes do
+			if strike.Guess == "Hit" and not strike.IsHeld then
+				burst()
+				return
+			end
+		end
 	end))
 	cleanup:Add(combatant.Guard.Raised:Connect(function()
 		Sounds.play("BlockStart", style, root)

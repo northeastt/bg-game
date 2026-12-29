@@ -1,4 +1,5 @@
 local Framework = script.Parent.Parent
+local AirMotion = require(script.Parent.AirMotion)
 local Mover = require(script.Parent.Mover)
 local View = require(Framework.Config.View).Swing
 
@@ -32,6 +33,19 @@ function SwingMotion.attach(character, combatant, now: () -> number)
 	local attacker = combatant.Attacker
 	local cleanup = character.Cleanup
 	local lastClip = nil
+	local air = nil
+
+	local function settle(swing, clip: string, elapsed: number)
+		local fade = swing.Move.Settle
+		if not fade then
+			return
+		end
+		task.delay(swing.Move.Length - fade - elapsed, function()
+			if combatant.Fighter.Swing == swing and not swing.IsOver then
+				character.Clips:Stop(clip, fade)
+			end
+		end)
+	end
 
 	cleanup:Add(attacker.Started:Connect(function(swing)
 		local clip = swing.Move.Animation
@@ -47,12 +61,17 @@ function SwingMotion.attach(character, combatant, now: () -> number)
 				Fade = fade,
 				From = elapsed,
 			})
+			settle(swing, clip, elapsed)
 		end
+		air = AirMotion.start(character, swing, now)
 	end))
 	cleanup:Add(attacker.Ended:Connect(function(swing, reason)
 		local clip = swing.Move.Animation
 		if clip and reason ~= "Finished" and reason ~= "Chained" then
 			character.Clips:Stop(clip, View.StopFade)
+		end
+		if air and reason ~= "Finished" then
+			air:Stop()
 		end
 	end))
 	cleanup:Add(attacker.Contact:Connect(function(claim, strikes)

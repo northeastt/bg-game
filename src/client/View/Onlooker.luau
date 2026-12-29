@@ -8,6 +8,7 @@ local Packets = require(Framework.Net.Packets)
 
 local Impacts = require(script.Parent.Impacts)
 local Rivals = require(script.Parent.Parent.Combat.Rivals)
+local Slams = require(script.Parent.Slams)
 local Sounds = require(script.Parent.Sounds)
 
 local Onlooker = {}
@@ -57,9 +58,11 @@ local function watch(player: Player, model: Model)
 		end
 		local clip = Clips.nameOf(kitName :: string, track.Animation.AnimationId)
 		if clip and byClip[clip] then
-			Sounds.whoosh(byClip[clip], root, track.TimePosition, function()
+			local function isGoing()
 				return track.IsPlaying
-			end)
+			end
+			Sounds.whoosh(byClip[clip], root, track.TimePosition, isGoing)
+			Slams.follow(byClip[clip], model, track.TimePosition, isGoing)
 		elseif clip and CLIP_SOUNDS[clip] then
 			Sounds.play(CLIP_SOUNDS[clip], kitName :: string, root)
 		end

@@ -12,8 +12,20 @@ return table.freeze({
 		SideFade = 0.067,
 		SideHold = 0.333,
 		SideSpeed = 1.044,
-		StrikeFrom = 0.083,
-		StrikeFade = 0.05,
+		LeastFade = 0.05,
+	}),
+	Lunge = table.freeze({
+		Priority = Priority.Action2,
+		LoopPriority = Priority.Action,
+		StrikePriority = Priority.Action3,
+		Fade = 0.05,
+		LoopFade = 0.2,
+		StopFade = 0.1,
+		StrikeFade = 0.033,
+		StrikeLead = 0.067,
+		StrikeContact = 0.083,
+		SettleAt = 0.3,
+		SettleFade = 0.25,
 	}),
 
 	Launch = table.freeze({

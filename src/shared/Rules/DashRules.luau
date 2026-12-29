@@ -41,4 +41,9 @@ function DashRules.speedAt(direction: string, elapsed: number): number
 	return math.lerp(kind.StartSpeed, kind.EndSpeed, Curves.cubicOut(alpha))
 end
 
+function DashRules.approach(speed: number, gap: number): number
+	local approach = Config.Kinds.Forward.Approach
+	return math.min(speed, math.max((gap - approach.Gap) / approach.Time, 0))
+end
+
 return DashRules
