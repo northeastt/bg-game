@@ -8,6 +8,7 @@ local Gate = require(Framework.Rules.Gate)
 local Impact = require(Framework.Rules.Impact)
 local Judge = require(script.Parent.Judge)
 local Moves = require(Framework.Moves)
+local Signal = require(Framework.Packages.Signal)
 local Timeline = require(Framework.Rules.Timeline)
 
 local Referee = {}
@@ -21,6 +22,7 @@ function Referee.new(options)
 	local judge = Judge.new(records, options)
 	return setmetatable({
 		Settled = judge.Settled,
+		Swung = Signal.new(),
 		now = options.Now,
 		send = options.Send,
 		world = options.World,
@@ -87,6 +89,8 @@ function Referee:Act(fighter, message)
 		self:Refuse(record, message, reason)
 	elseif at < record.StruckAt then
 		Impact.interrupt(fighter, record.StruckAt)
+	elseif fighter.Swing and fighter.Swing.Id == message.Id then
+		self.Swung:Fire(fighter, fighter.Swing)
 	end
 end
 

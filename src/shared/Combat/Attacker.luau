@@ -3,6 +3,7 @@ local Combo = require(Framework.Rules.Combo)
 local Config = require(Framework.Config.Combat).Attack
 local Gate = require(Framework.Rules.Gate)
 local HitBox = require(Framework.Rules.HitBox)
+local Impact = require(Framework.Rules.Impact)
 local Signal = require(Framework.Packages.Signal)
 local Timeline = require(Framework.Rules.Timeline)
 local Verdict = require(Framework.Rules.Verdict)
@@ -22,16 +23,18 @@ local function doConnect(strikes): boolean
 	return false
 end
 
-function Attacker.new(fighter, options)
+function Attacker.new(fighter, options, threats)
 	return setmetatable({
 		Started = Signal.new(),
 		Contact = Signal.new(),
+		Released = Signal.new(),
 		Corrected = Signal.new(),
 		Ended = Signal.new(),
 		fighter = fighter,
 		now = options.Now,
 		send = options.Send,
 		world = options.World,
+		threats = threats,
 		isHeld = false,
 		pressedAt = -math.huge,
 		slot = nil,
@@ -209,8 +212,14 @@ end
 
 function Attacker:Resolve(swing, index: number, contactAt: number, strikes)
 	local before = swing.Outcome
+	local hit = swing.Move.Hits[index]
+	local isLosing = #strikes > 0 and self.threats:Beats(contactAt, swing.StartedAt)
 	for _, strike in strikes do
 		swing.Outcome = Timeline.better(swing.Outcome, strike.Guess)
+		strike.IsHeld = isLosing
+		if strike.Guess == "Hit" and not strike.IsHeld then
+			self.threats:Stop(strike.Target, Impact.variant(hit, strike.IsClose), contactAt)
+		end
 	end
 	if #strikes > 0 then
 		self:Claim(swing, index, contactAt, strikes, before)
@@ -262,6 +271,11 @@ function Attacker:Settle(claim, strike, result)
 	local isAsExpected = strike.Guess == result.Outcome and strike.IsClose == result.IsClose
 	strike.Outcome = result.Outcome
 	strike.IsClose = result.IsClose
+	local hit = Impact.variant(claim.Swing.Move.Hits[claim.Hit], strike.IsClose)
+	self.threats:Settle(strike.Target, hit, claim.ContactAt, strike.Outcome)
+	if strike.IsHeld then
+		self.Released:Fire(claim, strike)
+	end
 	if isAsExpected then
 		return
 	end
@@ -298,6 +312,7 @@ function Attacker:Refused(id: number)
 		if claim.Swing.Id == id then
 			for _, strike in claim.Strikes do
 				strike.Outcome = "Refused"
+				self.threats:Resume(strike.Target, claim.ContactAt)
 				self.Corrected:Fire(claim, strike)
 			end
 		end

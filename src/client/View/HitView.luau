@@ -28,10 +28,10 @@ local function react(claim, strike, outcome: string)
 	end
 end
 
-local function launch(claim, strike)
+local function launch(claim, strike, outcome: string)
 	local hit = hitOf(claim, strike)
 	local target = Rivals.find(strike.Target)
-	if target and strike.Guess == "Hit" and (hit.Ragdoll or Rivals.isDown(target)) then
+	if target and outcome == "Hit" and (hit.Ragdoll or Rivals.isDown(target)) then
 		strike.Launch = Launch.play(target, hit.Push, HitBox.flat(claim.Look))
 	end
 end
@@ -47,23 +47,38 @@ function HitView.attach(character, combatant, shake)
 		end
 	end
 
+	local function land(claim, strike, outcome: string)
+		show(claim, strike, outcome)
+		react(claim, strike, outcome)
+		launch(claim, strike, outcome)
+		if outcome == "Hit" then
+			return hitOf(claim, strike).Shake
+		end
+		return if outcome == "Blocked" then View.BlockedShake else nil
+	end
+
 	cleanup:Add(attacker.Contact:Connect(function(claim, strikes)
 		local shaking = nil
 		for _, strike in strikes do
-			show(claim, strike, strike.Guess)
-			react(claim, strike, strike.Guess)
-			launch(claim, strike)
-			if strike.Guess == "Hit" then
-				shaking = hitOf(claim, strike).Shake
-			elseif strike.Guess == "Blocked" then
-				shaking = shaking or View.BlockedShake
+			local wanted = if strike.IsHeld then nil else land(claim, strike, strike.Guess)
+			if wanted and (not shaking or wanted ~= View.BlockedShake) then
+				shaking = wanted
 			end
 		end
 		if shaking then
 			shake:Play(shaking.Strength, shaking.Time)
 		end
 	end))
+	cleanup:Add(attacker.Released:Connect(function(claim, strike)
+		local shaking = land(claim, strike, strike.Outcome)
+		if shaking then
+			shake:Play(shaking.Strength, shaking.Time)
+		end
+	end))
 	cleanup:Add(attacker.Corrected:Connect(function(claim, strike)
+		if strike.IsHeld then
+			return
+		end
 		react(claim, strike, strike.Outcome)
 		if strike.Launch and strike.Outcome ~= "Hit" then
 			strike.Launch:Reject()

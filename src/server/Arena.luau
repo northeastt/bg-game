@@ -23,6 +23,7 @@ function Arena.new(now: (() -> number)?)
 		Now = clock,
 		Roster = roster,
 		Shown = Signal.new(),
+		Swung = Signal.new(),
 	}, Arena)
 
 	self.referee = Referee.new({
@@ -55,6 +56,9 @@ function Arena.new(now: (() -> number)?)
 	end)
 	self.referee.Settled:Connect(function(case)
 		self:Show(case)
+	end)
+	self.referee.Swung:Connect(function(fighter, swing)
+		self.Swung:Fire({ By = fighter.Id, Move = swing.Move.Index, At = swing.StartedAt })
 	end)
 	return self
 end

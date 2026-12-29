@@ -28,6 +28,8 @@ local function fresh()
 		ReplyTimes = {},
 		Refusals = {},
 		Corrections = {},
+		Held = 0,
+		HeldHits = 0,
 		Hits = 0,
 		LongFrames = {},
 	}
@@ -43,6 +45,7 @@ local function report(log)
 	for _, line in log.Corrections do
 		print("    " .. line)
 	end
+	print(`  Hits held back in trades: {log.Held}, landed after all: {log.HeldHits}`)
 	print(`  Actions refused by the server: {#log.Refusals}`)
 	for _, line in log.Refusals do
 		print("    " .. line)
@@ -72,9 +75,21 @@ function Recorder.attach(character, combatant, input)
 		last = swing
 	end))
 	cleanup:Add(attacker.Contact:Connect(function(_, strikes)
-		log.Hits += #strikes
+		for _, strike in strikes do
+			if strike.IsHeld then
+				log.Held += 1
+			else
+				log.Hits += 1
+			end
+		end
+	end))
+	cleanup:Add(attacker.Released:Connect(function(_, strike)
+		log.HeldHits += if strike.Outcome == "Hit" then 1 else 0
 	end))
 	cleanup:Add(attacker.Corrected:Connect(function(claim, strike)
+		if strike.IsHeld then
+			return
+		end
 		table.insert(log.Corrections, `{claim.Swing.Move.Name}: {strike.Guess} became {strike.Outcome}`)
 	end))
 	cleanup:Add(combatant.Landed:Connect(function(message)

@@ -1,6 +1,7 @@
 local Framework = script.Parent.Parent
 local Check = require(Framework.Util.Check)
 local Config = require(Framework.Config.Combat)
+local Exchange = require(Framework.Rules.Exchange)
 local HitBox = require(Framework.Rules.HitBox)
 local Impact = require(Framework.Rules.Impact)
 local Signal = require(Framework.Packages.Signal)
@@ -12,15 +13,6 @@ Judge.__index = Judge
 
 local TIMING = Config.Timing
 local REACH = Config.Reach
-
-local function comesFirst(case, other): boolean
-	if case.ContactAt ~= other.ContactAt then
-		return case.ContactAt < other.ContactAt
-	elseif case.StartedAt ~= other.StartedAt then
-		return case.StartedAt < other.StartedAt
-	end
-	return case.Attacker.Fighter.Id < other.Attacker.Fighter.Id
-end
 
 function Judge.new(records, options)
 	return setmetatable({
@@ -65,6 +57,7 @@ function Judge:Claim(record, message)
 			seen[target.Id] = true
 			table.insert(cases, {
 				Attacker = record,
+				By = record.Fighter.Id,
 				Claim = claim,
 				Target = target.Id,
 				Position = target.Position,
@@ -154,7 +147,7 @@ function Judge:Step()
 	local undecided = {}
 	local waiting = {}
 	local cases = self.cases
-	table.sort(cases, comesFirst)
+	table.sort(cases, Exchange.comesFirst)
 	self.cases = {}
 	for _, case in cases do
 		if now >= case.ReadyAt and not undecided[case.Attacker.Fighter.Id] then

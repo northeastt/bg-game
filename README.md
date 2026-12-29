@@ -98,7 +98,7 @@ Hold jump on the fourth M1 for an uptilt. Do the fourth M1 in the air for a down
 
 Moves miss ragdolled players unless the hit has `HitsRagdolled = true`. Such a hit pushes them again. With a `Ragdoll` time it also keeps them down longer, up to `Ragdoll.MaxTime` in `Config/Combat.luau`. It never stuns them, so they can still evade.
 
-The combat report shows extra waits before swings, time between swings, server reply times, refused actions and hits the server changed. Print it after something feels off.
+The combat report shows extra waits before swings, time between swings, server reply times, refused actions, hits the server changed and hits held back in trades. Print it after something feels off.
 
 ## Tests
 
@@ -108,7 +108,7 @@ Run this in Studio's command bar. It takes a few seconds and does not start the 
 require(game.ServerStorage.Tests:Clone())()
 ```
 
-`Spec` checks the rules and compares each character's M1 numbers with the feel targets. `Fights` runs two to four simulated players through strings, clashes, blocks, dashes, evasives, lag spikes and cheating attempts. `Clips` loads every animation and compares its events with the move files.
+`Spec` checks the rules and compares each character's M1 numbers with the feel targets. `Fights` runs two to four simulated players through strings, trades, blocks, dashes, evasives, lag spikes and cheating attempts. `Clips` loads every animation and compares its events with the move files.
 
 ## Not included yet
 

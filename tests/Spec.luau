@@ -5,6 +5,7 @@ return function(Framework)
 	local DashRules = require(Framework.Rules.DashRules)
 	local Fighter = require(Framework.Combat.Fighter)
 	local Gate = require(Framework.Rules.Gate)
+	local Exchange = require(Framework.Rules.Exchange)
 	local HitBox = require(Framework.Rules.HitBox)
 	local JumpFatigue = require(Framework.Rules.JumpFatigue)
 	local MoveRules = require(Framework.Rules.MoveRules)
@@ -299,6 +300,13 @@ return function(Framework)
 	local settled, furthest = glide(180, 3)
 	check("camera settles on the head", (settled - lunge).Magnitude, 0, 1e-3)
 	check("camera never swings past the head", furthest <= (lunge - standingEye).Magnitude + 1e-3, true)
+
+	local early = { ContactAt = 1, StartedAt = 0.7, By = 2 }
+	local late = { ContactAt = 1.1, StartedAt = 0.6, By = 1 }
+	check("the earlier contact comes first", Exchange.comesFirst(early, late), true)
+	check("not the earlier press", Exchange.comesFirst(late, early), false)
+	local tied = { ContactAt = 1, StartedAt = 0.8, By = 1 }
+	check("a tie goes to the earlier press", Exchange.comesFirst(early, tied), true)
 
 	return passed, failures
 end

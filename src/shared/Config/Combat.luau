@@ -15,6 +15,7 @@ return table.freeze({
 		DownslamHeight = 4.5,
 		MaxBackdate = 0.034,
 		MaxTargets = 10,
+		WarnRange = 60,
 	}),
 
 	Reach = table.freeze({

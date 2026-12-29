@@ -69,7 +69,34 @@ return function(Framework)
 				end,
 			},
 		})
+		self.referee.Swung:Connect(function(fighter, swing)
+			for _, player in self.players do
+				if player.Id ~= fighter.Id then
+					player.Down:Send(function()
+						player.Combatant:Receive("Swing", {
+							By = fighter.Id,
+							Move = swing.Move.Index,
+							At = swing.StartedAt,
+						})
+					end)
+				end
+			end
+		end)
 		self.referee.Settled:Connect(function(case)
+			for _, player in self.players do
+				if player.Id ~= case.By and player.Id ~= case.Target then
+					player.Down:Send(function()
+						player.Combatant:Receive("Show", {
+							By = case.By,
+							Target = case.Target,
+							Move = case.Claim.Swing.Move.Index,
+							Hit = case.Claim.Hit,
+							Outcome = case.Outcome,
+							IsClose = case.IsClose,
+						})
+					end)
+				end
+			end
 			table.insert(self.log, {
 				By = case.Attacker.Fighter.Id,
 				Target = case.Target,

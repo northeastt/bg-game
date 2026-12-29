@@ -10,6 +10,7 @@ local PlayerLink = {}
 
 local PART_TIMEOUT = 10
 local MESSAGES_PER_SECOND = 60
+local WARN_RANGE = Config.Attack.WarnRange
 local FROM_CLIENT = { "Act", "Claim", "Cancel" }
 
 local entries = {}
@@ -81,6 +82,18 @@ function PlayerLink.start(arena)
 		for player, entry in entries do
 			if entry.Id ~= message.By and entry.Id ~= message.Target then
 				Packets.Show.sendTo(message, player)
+			end
+		end
+	end)
+
+	arena.Swung:Connect(function(message)
+		local from = arena.Roster.Entries[message.By]
+		if not from then
+			return
+		end
+		for player, entry in entries do
+			if entry ~= from and (entry.Root.Position - from.Root.Position).Magnitude <= WARN_RANGE then
+				Packets.Swing.sendTo(message, player)
 			end
 		end
 	end)

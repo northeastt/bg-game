@@ -57,6 +57,26 @@ return function(Framework)
 		return arena, a, b
 	end
 
+	local function watchHits(player)
+		local seen = { Shown = 0, Fake = 0, Held = 0, HeldHits = 0 }
+		local attacker = player.Combatant.Attacker
+		attacker.Contact:Connect(function(_, strikes)
+			for _, strike in strikes do
+				if strike.Guess == "Hit" then
+					local key = if strike.IsHeld then "Held" else "Shown"
+					seen[key] += 1
+				end
+			end
+		end)
+		attacker.Corrected:Connect(function(_, strike)
+			seen.Fake += if strike.Guess == "Hit" and not strike.IsHeld then 1 else 0
+		end)
+		attacker.Released:Connect(function(_, strike)
+			seen.HeldHits += if strike.Outcome == "Hit" then 1 else 0
+		end)
+		return seen
+	end
+
 	local function agree(name: string, arena, players)
 		arena:Run(3.5)
 		for _, player in players do
@@ -175,6 +195,7 @@ return function(Framework)
 		if lead < 0 then
 			first, second = b, a
 		end
+		local seenA, seenB = watchHits(a), watchHits(b)
 		first.Combatant:Attack(true)
 		first.Combatant:Attack(false)
 		arena:Run(math.abs(lead))
@@ -188,6 +209,8 @@ return function(Framework)
 		if math.abs(lead) > 0.02 then
 			check(`{name}: the earlier swing wins`, outcomes(arena, first.Id), "Hit")
 		end
+		check(`{name}: nobody sees a hit that did not count`, seenA.Fake + seenB.Fake, 0)
+		check(`{name}: the winner sees it at once`, seenA.Shown + seenB.Shown, 1)
 		results[if first == a then "A" else "B"] += 1
 		agree(name, arena, { a, b })
 	end
@@ -203,6 +226,89 @@ return function(Framework)
 		check(`{name}: the faster M1 lands`, outcomes(arena, a.Id), "Hit")
 		check(`{name}: and takes nothing back`, a.Health, 1000)
 		agree(name, arena, { a, b })
+	end
+
+	for _, ping in PINGS do
+		local function trade(name: string, setUp, run)
+			local arena, a, b = duel({ PingA = ping, PingB = ping })
+			setUp(a, b, arena)
+			arena:Run(0.6)
+			local seen = watchHits(a)
+			run(a, b, arena)
+			a.Combatant:Attack(false)
+			b.Combatant:Attack(false)
+			arena:Run(1)
+			name = `{name} at {ping * 1000} ms`
+			check(`{name}: shown at once`, seen.Held, 0)
+			check(`{name}: nothing taken back`, seen.Fake, 0)
+			agree(name, arena, { a, b })
+			return seen, name
+		end
+
+		local seen, name = trade("punishing a miss", function(_, b)
+			b.Position = Vector3.new(0, 3, -12)
+		end, function(a, b, arena)
+			b.Combatant:Attack(true)
+			b.Combatant:Attack(false)
+			arena:Run(0.15)
+			a.Velocity = AHEAD * 40
+			a.Combatant:Attack(true)
+			a.Combatant:Attack(false)
+			arena:Run(0.2)
+			a.Velocity = Vector3.zero
+			arena:Run(0.4)
+		end)
+		check(`{name}: it lands`, seen.Shown, 1)
+
+		seen, name = trade("string after winning a trade", function() end, function(a, b, arena)
+			a.Combatant:Attack(true)
+			arena:Run(0.1)
+			b.Combatant:Attack(true)
+			arena:Run(1.65)
+		end)
+		check(`{name}: all four land`, seen.Shown, 4)
+
+		seen, name = trade("hitting a back turned to you", function(_, b)
+			b.Look = AHEAD
+		end, function(a, b, arena)
+			b.Combatant:Attack(true)
+			b.Combatant:Attack(false)
+			arena:Run(0.1)
+			a.Combatant:Attack(true)
+			a.Combatant:Attack(false)
+			arena:Run(0.6)
+		end)
+		check(`{name}: it lands`, seen.Shown, 1)
+	end
+
+	do
+		local arena, a, b = duel({ PingA = 0.15, PingB = 0.15 })
+		local seen = watchHits(a)
+		a.Combatant:Receive("Swing", { By = b.Id, Move = FIRST.Index, At = arena.time - 0.1 })
+		a.Combatant:Attack(true)
+		a.Combatant:Attack(false)
+		arena:Run(1)
+		check("a held hit that counts: held", seen.Held, 1)
+		check("a held hit that counts: shown when the server agrees", seen.HeldHits, 1)
+		check("a held hit that counts: damage", 1000 - b.Health, FIRST.Hits[1].Damage)
+	end
+
+	for _, ping in PINGS do
+		local name = `hit by a third player at {ping * 1000} ms`
+		local arena, a, b = duel({ PingA = ping, PingB = ping })
+		local c = arena:Join({ Ping = ping, Position = Vector3.new(5, 3, 0), Look = -Vector3.xAxis })
+		b.Look = AHEAD
+		arena:Run(1)
+		local seen = watchHits(a)
+		c.Combatant:Attack(true)
+		c.Combatant:Attack(false)
+		arena:Run(0.1)
+		a.Combatant:Attack(true)
+		a.Combatant:Attack(false)
+		arena:Run(1)
+		check(`{name}: the third player lands`, outcomes(arena, c.Id), "Hit")
+		check(`{name}: nothing fake is shown`, seen.Fake, 0)
+		check(`{name}: no hit back`, b.Health, 1000)
 	end
 
 	for _, pings in { { 0.05, 0.05 }, { 0.05, 0.2 }, { 0.2, 0.05 }, { 0.25, 0.25 } } do

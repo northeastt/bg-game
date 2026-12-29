@@ -72,6 +72,7 @@ return ByteNet.defineNamespace("Combat", function()
 			IsClose = ByteNet.bool,
 			Direction = vec3,
 		}),
+		Swing = packet({ By = uint32, Move = ByteNet.uint16, At = ByteNet.float64 }),
 		Status = packet({ Name = ByteNet.string, Duration = ByteNet.float32 }),
 		Show = packet({
 			By = uint32,

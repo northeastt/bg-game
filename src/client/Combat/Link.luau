@@ -4,7 +4,7 @@ local Packets = require(ReplicatedStorage:WaitForChild("Framework").Net.Packets)
 
 local Link = {}
 
-local FROM_SERVER = { "Refused", "Landed", "Struck", "Status" }
+local FROM_SERVER = { "Refused", "Landed", "Struck", "Swing", "Show", "Status" }
 
 local receiver = nil
 

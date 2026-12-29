@@ -20,6 +20,17 @@
 
    Limp bodies use the `Physics` humanoid state. The `Ragdoll` state ends by itself after 1 s and throws the body back on its feet.
 
+## Trades
+
+Two players swing at each other. The hit that connects first wins, and the other one never counts (rule 4). At high ping the loser's own hit can reach its contact time before the news arrives, so it used to show an effect, a sound and a damage number for a hit that did not count.
+
+- When a swing starts, the server sends `Swing` (who, which move, when) to every player within `Attack.WarnRange` studs.
+- `Combat/Threats` keeps those swings for a moment. At your own contact time it checks if one of them connects first and reaches you. It uses the same order as the `Judge` (`Rules/Exchange`), and it allows for how late you see each other.
+- If you are losing, the strike is marked `IsHeld`. Its effect, sound, number, flinch, shake and launch wait for the server's answer. If the hit counts after all, they play then.
+- Every other hit still shows right away. A swing that misses you, is turned away, or was already stopped by a hit is not a threat.
+
+This only changes what you see. Who wins is still decided by the `Judge` alone. Past about 300 ms of ping the news can be later than your own hit, so a false hit can still show.
+
 | Shown right away | Waits for the server |
 |---|---|
 | Swing, dash, block pose | Damage |
@@ -75,6 +86,7 @@ Client code can also set these on its own fighter: `Rooted`, `NoTurn`, `ForceTur
 | `Combat/Combatant` | One fighter that can act. Joins the `Attacker`, `Guard` and `Dasher` |
 | `Combat/Referee` | Accepts or refuses every action on the server |
 | `Combat/Judge` | Decides every hit, in the order they happened |
+| `Combat/Threats` | Knows which swings are about to hit you, so a lost trade shows no false hit |
 | `Combat/History` | Where every fighter was over the last 1.2 s |
 | `Motion/Body` | Joins a character to its `Combatant`, so swings, blocks, dashes and hits move it |
 | `client/Session` | Builds all of the above for your character, once per spawn |

@@ -5,14 +5,17 @@ local Guard = require(script.Parent.Guard)
 local Impact = require(Framework.Rules.Impact)
 local Moves = require(Framework.Moves)
 local Signal = require(Framework.Packages.Signal)
+local Threats = require(script.Parent.Threats)
 
 local Combatant = {}
 Combatant.__index = Combatant
 
 function Combatant.new(fighter, options)
+	local threats = Threats.new(fighter, options)
 	local self = setmetatable({
 		Fighter = fighter,
-		Attacker = Attacker.new(fighter, options),
+		Threats = threats,
+		Attacker = Attacker.new(fighter, options, threats),
 		Guard = Guard.new(fighter, options),
 		Dasher = Dasher.new(fighter, options),
 		Struck = Signal.new(),
@@ -66,6 +69,7 @@ end
 
 function Combatant:Step()
 	self.Fighter.Status:Step()
+	self.Threats:Step()
 	self.Attacker:Step()
 	self.Guard:Step()
 	self.Attacker:TryStart()
@@ -79,6 +83,10 @@ function Combatant:Receive(kind: string, message)
 		self.Landed:Fire(message)
 	elseif kind == "Struck" then
 		self:OnStruck(message)
+	elseif kind == "Swing" then
+		self.Threats:Add(message)
+	elseif kind == "Show" then
+		self.Threats:Witness(message)
 	elseif kind == "Status" then
 		self:OnStatus(message)
 	end
@@ -101,6 +109,9 @@ function Combatant:OnStruck(message)
 		local now = self.now()
 		self.Attacker:End("Struck")
 		Impact.apply(self.Fighter, hit, now, now)
+		if hit.Stun or hit.Ragdoll then
+			self.Fighter.LastAttack = nil
+		end
 	end
 	self.Struck:Fire(hit, message)
 end
