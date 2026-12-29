@@ -13,6 +13,7 @@ Launch.__index = Launch
 
 local RIG_NAME = "RagdollRig"
 local ROOT_NAME = "HumanoidRootPart"
+local TWIN = "LaunchTwin"
 local LOOKS = { "DataModelMesh", "FaceInstance", "SurfaceAppearance", "WrapLayer", "WrapTarget" }
 local FALL_SPEED = 8
 local PHYSICAL = { "BasePart", "Attachment", "JointInstance", "WeldConstraint", "Constraint", "Folder", "Accoutrement", "Model" }
@@ -34,8 +35,11 @@ local function smooth(alpha: number): number
 	return alpha * alpha * (3 - 2 * alpha)
 end
 
-local function copyPart(part: BasePart): BasePart
-	local copy = part:Clone()
+local function copyPart(part: BasePart): BasePart?
+	local copy = part:Clone() :: BasePart?
+	if not copy then
+		return nil
+	end
 	for _, item in copy:GetChildren() do
 		if not isAny(item, LOOKS) then
 			item:Destroy()
@@ -64,10 +68,20 @@ local function hide(model: Model)
 end
 
 local function copyPhysics(model: Model): (Model, { [BasePart]: BasePart })
+	local originals = {}
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") then
+			table.insert(originals, item)
+			item:SetAttribute(TWIN, #originals)
+		end
+	end
 	local wasArchivable = model.Archivable
 	model.Archivable = true
 	local body = model:Clone()
 	model.Archivable = wasArchivable
+	for _, item in originals do
+		item:SetAttribute(TWIN, nil)
+	end
 	body.Name = "LaunchBody"
 	for _, tag in body:GetTags() do
 		body:RemoveTag(tag)
@@ -78,9 +92,10 @@ local function copyPhysics(model: Model): (Model, { [BasePart]: BasePart })
 
 	local twins = {}
 	local copies = body:GetDescendants()
-	for index, item in model:GetDescendants() do
-		local copy = copies[index]
-		if item:IsA("BasePart") then
+	for _, copy in copies do
+		if copy:IsA("BasePart") then
+			local item = originals[copy:GetAttribute(TWIN)]
+			copy:SetAttribute(TWIN, nil)
 			twins[item] = copy
 			copy.CFrame = item.CFrame
 			copy.Anchored = false
@@ -106,12 +121,15 @@ local function copyBody(model: Model)
 			continue
 		end
 		local copy = copyPart(item)
-		copy.Parent = ghost
-		table.insert(parts, { Real = item, Copy = copy })
+		if copy then
+			copy.Parent = ghost
+			table.insert(parts, { Real = item, Copy = copy })
+		end
 	end
 	for _, item in model:GetChildren() do
-		if isAny(item, WEARS) then
-			item:Clone().Parent = ghost
+		local copy = if isAny(item, WEARS) then item:Clone() else nil
+		if copy then
+			copy.Parent = ghost
 		end
 	end
 	local humanoid = Instance.new("Humanoid")
@@ -289,8 +307,8 @@ function Launch:Step(deltaTime: number)
 	Rivals.showAt(self.model, if self.isRejected or isEscaping then nil else frame.Position)
 	local copies, frames = table.create(#self.parts), table.create(#self.parts)
 	for index, part in self.parts do
-		local ownPose = own:ToObjectSpace(part.Body.CFrame)
 		local realPose = real:ToObjectSpace(part.Real.CFrame)
+		local ownPose = if part.Body then own:ToObjectSpace(part.Body.CFrame) else realPose
 		copies[index] = part.Copy
 		frames[index] = frame * ownPose:Lerp(realPose, alpha)
 	end
